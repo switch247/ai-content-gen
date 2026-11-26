@@ -97,7 +97,7 @@ def cmd_doctor(cfg, args) -> int:
     try:
         from .providers import edge
 
-        tts_default = config.env("TTS_PROVIDER") or "gemini"
+        tts_default = config.env("TTS_PROVIDER") or "edge"
         print(f"edge-tts      {'installed' if edge.available() else 'NOT installed (pip install edge-tts)'}")
         print(f"tts default   {tts_default}")
     except Exception as exc:  # noqa: BLE001
@@ -379,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--strict", action="store_true", help="fail instead of falling back")
     common.add_argument("--force", action="store_true", help="ignore the cache")
     common.add_argument("--only", help="comma separated shot ids")
-    common.add_argument("--tts", choices=["gemini", "edge"], help="narration provider (default gemini)")
+    common.add_argument("--tts", choices=["gemini", "edge"], help="narration provider (default edge)")
 
     parser = argparse.ArgumentParser(prog="run.py", description="Heritage short pipeline")
     parser.add_argument("--final", action="store_true")

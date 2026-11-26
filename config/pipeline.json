@@ -7,10 +7,13 @@
       "env_override": "GEMINI_TEXT_MODEL"
     },
     "tts": {
-      "provider": "gemini",
-      "id": "gemini-2.5-flash-preview-tts",
-      "voice": "Kore",
-      "env_override": "GEMINI_TTS_MODEL"
+      "provider": "edge",
+      "id": "am-ET-MekdesNeural",
+      "voice": "am-ET-MekdesNeural",
+      "rate": "-8%",
+      "pitch": "-2Hz",
+      "volume": "+0%",
+      "env_override": "EDGE_TTS_VOICE"
     },
     "tts_edge": {
       "provider": "edge",
