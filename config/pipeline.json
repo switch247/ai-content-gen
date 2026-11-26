@@ -1,0 +1,89 @@
+{
+  "$comment": "Single place for model IDs, render sizes and price references. Override any value with the env var named in `env_override`. Prices are list-price references captured on 2026-11-26; `charged_usd` is 0 for free tiers. Verify before quoting them in COSTS.md.",
+  "models": {
+    "text": {
+      "provider": "gemini",
+      "id": "gemini-2.5-flash",
+      "env_override": "GEMINI_TEXT_MODEL"
+    },
+    "tts": {
+      "provider": "gemini",
+      "id": "gemini-2.5-flash-preview-tts",
+      "voice": "Kore",
+      "env_override": "GEMINI_TTS_MODEL"
+    },
+    "image": {
+      "provider": "cloudflare",
+      "id": "@cf/black-forest-labs/flux-2-klein-4b",
+      "env_override": "CF_IMAGE_MODEL",
+      "supports_reference_images": true,
+      "fixed_multiple": 16
+    },
+    "video": {
+      "provider": "kaggle",
+      "id": "wan2.2-ti2v-5b",
+      "frames": 81,
+      "fps": 24,
+      "draft_size": [704, 1280],
+      "final_size": [704, 1280]
+    },
+    "music": {
+      "provider": "kaggle",
+      "id": "ace-step-1.5"
+    }
+  },
+  "render": {
+    "aspects": {
+      "9:16": { "draft": [540, 960], "final": [1080, 1920] },
+      "16:9": { "draft": [960, 540], "final": [1920, 1080] }
+    },
+    "primary_aspect": "9:16",
+    "keyframe_size": {
+      "9:16": { "draft": [576, 1024], "final": [768, 1344] },
+      "16:9": { "draft": [1024, 576], "final": [1344, 768] }
+    },
+    "subtitle_font": {
+      "win32": "Arial",
+      "darwin": "Helvetica",
+      "linux": "DejaVu Sans"
+    },
+    "subtitle_max_chars": 38,
+    "music_gain_db": -20,
+    "tts_spacing_s": 7,
+    "loudness_lufs": -14,
+    "true_peak_db": -1,
+    "narration_lead_ms": 150
+  },
+  "prices": {
+    "image_per_call": {
+      "unit": "per_image",
+      "list_usd": 0.003,
+      "charged_usd": 0.0,
+      "source": "Cloudflare Workers AI FLUX.2 klein list price, free daily allowance covers this run"
+    },
+    "tts_per_mchar": {
+      "unit": "per_1m_characters",
+      "list_usd": 15.0,
+      "charged_usd": 0.0,
+      "source": "Gemini TTS list price, free tier covers this run"
+    },
+    "text_per_mtok_input": {
+      "unit": "per_1m_tokens",
+      "list_usd": 0.3,
+      "charged_usd": 0.0,
+      "source": "Gemini 2.5 Flash list price, free tier covers this run"
+    },
+    "text_per_mtok_output": {
+      "unit": "per_1m_tokens",
+      "list_usd": 2.5,
+      "charged_usd": 0.0,
+      "source": "Gemini 2.5 Flash list price, free tier covers this run"
+    },
+    "gpu_minute": {
+      "unit": "per_gpu_minute",
+      "list_usd": 0.0,
+      "charged_usd": 0.0,
+      "source": "Kaggle free tier; list-price equivalent of a rented T4 is about $0.35/h"
+    }
+  }
+}

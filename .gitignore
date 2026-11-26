@@ -1,0 +1,29 @@
+.env
+.env.*
+!.env.example
+
+# generated media (regenerate with `python run.py film`)
+outputs/media/
+outputs/.cache/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# editors / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# kaggle scratch
+kaggle/*.zip
+kaggle/output/
+*.zip
+
+# test / tooling scratch
+.pytest_cache/
+.ruff_cache/
+*.tmp

@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "_comment": "PLACEHOLDER STORYBOARD. It exists so the pipeline can be built, measured and tested before the story is chosen. Swap the text, prompts and characters; keep the shape. Every string marked [PLACEHOLDER] must be replaced before the final render.",
+  "film": {
+    "title": "[PLACEHOLDER] The Long Walk",
+    "slug": "placeholder-heritage-short",
+    "logline": "[PLACEHOLDER] A grandchild retraces the walk a grandmother made every week, and finds the town she described still there.",
+    "audience": "[PLACEHOLDER] Family members in Addis Ababa and the diaspora, 16-40, watching on a phone, who have heard the story but never seen the place.",
+    "intent": "[PLACEHOLDER] At the end they should feel the distance between then and now, and want to ask an elder one more question.",
+    "narration_language": "am",
+    "narration_language_label": "Amharic",
+    "subtitle_language": "en",
+    "fps": 24,
+    "aspects": ["9:16", "16:9"],
+    "primary_aspect": "9:16",
+    "style_block": "warm documentary photography, 35mm film grain, muted earth palette of ochre, dust and deep green, soft late-afternoon light, shallow depth of field, no text in frame",
+    "negative_prompt": "text, watermark, logo, extra fingers, deformed hands, duplicated faces, plastic skin, oversaturated colours",
+    "voice": "Kore",
+    "voice_style": "warm, unhurried, close to the microphone, as if telling a story to one person",
+    "end_card": {
+      "headline": "Made with AI",
+      "subtext": "[PLACEHOLDER] A family story, retold by a machine and edited by hand.",
+      "footnote": "Storyboard v1 - images FLUX.2 klein, voice Gemini TTS, score ACE-Step, edit FFmpeg",
+      "duration_s": 3.0
+    }
+  },
+  "characters": [
+    {
+      "id": "grandmother",
+      "name": "[PLACEHOLDER] Grandmother",
+      "sheet_prompt": "[PLACEHOLDER] Studio portrait of an elderly Ethiopian woman in her seventies, silver hair pulled back, fine lines around the eyes, calm steady gaze, wearing a hand-woven mustard-yellow shawl, plain dark grey background, soft north light, three-quarter view, documentary photograph",
+      "consent": "synthetic - no real person; if modelled on a real relative, record consent in ETHICS.md",
+      "seed": 101
+    }
+  ],
+  "music": {
+    "cues": [
+      {
+        "id": "theme",
+        "caption": "solo krar and soft cello, slow 3/4 lullaby, warm and restrained, no drums, sparse, room reverb, instrumental, leaves space for a speaking voice",
+        "start_s": 0,
+        "end_s": 67,
+        "duration_s": 72,
+        "bpm": 62,
+        "key": "D minor",
+        "seed": 7,
+        "gain_db": -20,
+        "instrumental": true
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "duration_s": 8,
+      "scene": "street at dawn",
+      "size": "extreme_wide",
+      "camera": "static, slight drift",
+      "reason": "Establish the place before the story starts, so the walk has somewhere to happen.",
+      "narration": {
+        "text": "[PLACEHOLDER] ጠዋት ስድስት ሰዓት ነበር።",
+        "subtitle": "It was six in the morning."
+      },
+      "keyframe": {
+        "prompt": "empty highland town street at dawn, low stone walls, eucalyptus trees, thin morning mist, a distant figure with a basket walking away from camera, wide establishing composition, warm dust tones",
+        "seed": 1101,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "mist drifts slowly, the distant figure keeps walking, camera holds still",
+        "seed": 2101
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.06, "direction": "in" }
+    },
+    {
+      "id": "s02",
+      "duration_s": 8,
+      "scene": "hands and basket",
+      "size": "insert",
+      "camera": "locked off, shallow focus",
+      "reason": "A detail shot that makes the walk physical; hands and a basket say labour without narration.",
+      "narration": {
+        "text": "[PLACEHOLDER] እናቴ ወደ ገበያ ስትሄድ ሁልጊዜ ይህን ቅርጫት ትይዝ ነበር።",
+        "subtitle": "Whenever my mother went to market, she carried this basket."
+      },
+      "keyframe": {
+        "prompt": "close insert of weathered hands holding a woven grass basket, morning light raking across the weave, dust in the air, shallow depth of field, ochre and brown palette",
+        "seed": 1102,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "fingers tighten gently around the handle, dust motes drift, camera static",
+        "seed": 2102
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.08, "direction": "in" }
+    },
+    {
+      "id": "s03",
+      "duration_s": 9,
+      "scene": "portrait",
+      "size": "medium_close",
+      "camera": "slow push in",
+      "reason": "The first look at her face; the push-in asks the audience to listen rather than watch.",
+      "narration": {
+        "text": "[PLACEHOLDER] ስምንት ልጆችን አሳድጋለች።",
+        "subtitle": "She raised eight children."
+      },
+      "keyframe": {
+        "prompt": "medium close-up portrait of the elderly woman from the reference, mustard shawl, standing in a doorway, soft window light on one side of her face, looking just past the camera, warm grain",
+        "seed": 1103,
+        "characters": ["grandmother"]
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "she turns her head slightly toward camera, eyes settle, camera pushes in very slowly",
+        "seed": 2103
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.05, "direction": "in" }
+    },
+    {
+      "id": "s04",
+      "duration_s": 8,
+      "scene": "market",
+      "size": "wide",
+      "camera": "handheld drift",
+      "reason": "Show the market she described; the crowd is the world the story lives in.",
+      "narration": {
+        "text": "[PLACEHOLDER] ገበያው ሁልጊዜ ጮክ ነበር።",
+        "subtitle": "The market was always loud."
+      },
+      "keyframe": {
+        "prompt": "busy Ethiopian highland market in late afternoon, colourful umbrellas, sacks of grain and chillies, sellers and buyers in motion, warm dusty light, wide composition, documentary photograph",
+        "seed": 1104,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "crowd moves naturally, cloth and umbrellas shift in the wind, camera drifts slowly right",
+        "seed": 2104
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.07, "direction": "right" }
+    },
+    {
+      "id": "s05",
+      "duration_s": 8,
+      "scene": "the radio",
+      "size": "insert",
+      "camera": "static",
+      "reason": "The object that carries the family's memory; a cutaway that gives the narration room to breathe.",
+      "narration": {
+        "text": "[PLACEHOLDER] አባቴ ሬዲዮ ያስተካክል ነበር።",
+        "subtitle": "My father used to repair radios."
+      },
+      "keyframe": {
+        "prompt": "close insert of an old valve radio on a wooden table, dial glowing faint amber, screwdriver and loose wires beside it, dim room, single warm lamp, dust on the grille, shallow focus",
+        "seed": 1105,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "the dial light flickers softly, dust drifts through the lamp light, camera static",
+        "seed": 2105
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.06, "direction": "in" }
+    },
+    {
+      "id": "s06",
+      "duration_s": 9,
+      "scene": "hands at work",
+      "size": "close",
+      "camera": "slow tilt down",
+      "reason": "Her hands are the evidence of the story; the tilt keeps the shot moving without asking the model for action.",
+      "narration": {
+        "text": "[PLACEHOLDER] እጆቿ ሁሉንም ነገር ያውቁ ነበር።",
+        "subtitle": "Her hands knew everything."
+      },
+      "keyframe": {
+        "prompt": "close view of an elderly woman's hands kneading dough on a low wooden table, flour dust, warm side light, deep shadows, film grain, muted earth palette",
+        "seed": 1106,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "hands press and fold the dough slowly, flour settles, camera tilts down a little",
+        "seed": 2106
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.05, "direction": "down" }
+    },
+    {
+      "id": "s07",
+      "duration_s": 9,
+      "scene": "portrait, later light",
+      "size": "medium",
+      "camera": "static",
+      "reason": "Return to her face for the turn of the story, in different light so time has passed.",
+      "narration": {
+        "text": "[PLACEHOLDER] አሁን ግን ቤቱ ጸጥ ይላል።",
+        "subtitle": "But now the house is quiet."
+      },
+      "keyframe": {
+        "prompt": "medium shot of the elderly woman from the reference, seated by a window in late golden light, mustard shawl, hands folded, looking out, empty chair beside her, warm grain, quiet composition",
+        "seed": 1107,
+        "characters": ["grandmother"]
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "she breathes, blinks once, curtain moves slightly, camera holds still",
+        "seed": 2107
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.04, "direction": "out" }
+    },
+    {
+      "id": "s08",
+      "duration_s": 8,
+      "scene": "the road home",
+      "size": "extreme_wide",
+      "camera": "static",
+      "reason": "Close the circle opened in shot one; the same road, now empty, so the audience feels the absence.",
+      "narration": {
+        "text": "[PLACEHOLDER] መንገዱ ግን አሁንም አለ።",
+        "subtitle": "But the road is still there."
+      },
+      "keyframe": {
+        "prompt": "the same highland town road as the opening, now empty at dusk, long shadows, warm sky, eucalyptus trees, wide establishing composition, dust in the air",
+        "seed": 1108,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "dust drifts across the road, shadows lengthen slightly, camera holds still",
+        "seed": 2108
+      },
+      "fallback": { "type": "kenburns", "zoom": 1.05, "direction": "out" }
+    }
+  ]
+}
