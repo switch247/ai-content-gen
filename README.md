@@ -12,6 +12,20 @@ That's it. No `make`, no Node, no global ffmpeg.
 
 ---
 
+## Motivation
+
+**The Circle That Doesn't Close**
+
+A woman walks a road at dawn. Seventy seconds later, she walks the same road at dusk. The castle stands. The oranges are eaten. One orange had no name. The camera lingers on the empty road.
+
+I used to need closure — the perfect ending, the tied bow, the lesson learned. This story refuses to close. The second orange has no name. The road doesn't care. The castle stands. And somehow that's more honest than any ending I could write. Life doesn't resolve; it just keeps walking.
+
+**Why it matters:** I used to need closure — the perfect ending, the tied bow, the lesson learned. This story refuses to close. The second orange has no name. The road doesn't care. The castle stands. And somehow that's more honest than any ending I could write. Life doesn't resolve; it just keeps walking.
+
+**One thing I learned:** The most honest stories don't end. They just stop, leaving you standing on the road, holding an orange with no name, realizing the circle was never meant to close — it was meant to be walked.
+
+---
+
 ## Status (honest, 26 November 2026)
 
 The pipeline is **working end to end** with the "Two Oranges" story.
