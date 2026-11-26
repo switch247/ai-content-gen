@@ -9,7 +9,7 @@ generated, the narration is synthetic, and the story is a placeholder.
 | Subject | What appears | Status |
 |---|---|---|
 | "grandmother" (placeholder character) | generated face, generated voice | **synthetic** — not modelled on a named person |
-| Narrator | Gemini TTS voice `Kore` | **synthetic** |
+| Narrator | edge-tts voice `am-ET-MekdesNeural` | **synthetic** |
 | Story | placeholder text, no real family details | **not a real story yet** |
 
 No voice cloning was used. No photograph of a real person was uploaded to any

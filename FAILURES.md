@@ -124,16 +124,66 @@ stray field on the first run — but human notes need an explicit slot.
 
 ---
 
-## F8 — Two shell dead ends while probing providers
+## F7 — Gemini TTS instruction leakage
 
-**Symptom.** A PowerShell `ls -la` typo, and a heredoc that the shell scanner
-refused to analyse.
+**Symptom.** First narration run produced 173 s of audio because the TTS read the
+English style prompt aloud before each Amharic line (e.g., "Say an elderly
+woman remembering out loud...: በጎንደር...").
 
-**Cause.** Mixing POSIX habits into PowerShell, and running long Python programs
-through a pipe into the interpreter.
+**Cause.** `narration.py` passed `style_default = film.get("voice_style")` to the
+TTS call. The `voice_style` field is a voice description for the TTS engine
+documentation, not text to be spoken.
 
-**Fix.** Use `Get-ChildItem`; put analysis scripts in `tools/` and run them as
-files. `tools/logstats.py` exists because of this.
+**Fix.** `narration.py`: `style_default = None` — only use shot-level
+`narration.style` if explicitly provided. `gemini.py`: only prepend style if
+`len(style) < 100` (long descriptions are voice docs, not speaking instructions).
 
-**Lesson.** The exploration commands are throwaway; anything worth repeating
-belongs in a file that is run the same way every time.
+**Evidence.** Before fix: s01 narration 21.9 s. After fix: s01 narration 4.85 s
+(edge-tts) / 15.4 s (Gemini Kore — slower voice).
+
+---
+
+## F8 — Double WAV header + C2PA metadata played as audio
+
+**Symptom.** A short noise burst between narration clips in the assembled film.
+
+**Cause.** Gemini 3.8 Flash TTS returns a complete WAV file containing a C2PA
+content-credentials chunk. The pipeline wrapped this in a second WAV header,
+turning the inner header into an initial click and the C2PA chunk into trailing
+noise.
+
+**Fix.** `gemini.py` now saves the returned bytes directly (already WAV) instead
+of re-wrapping. Added micro-fades and validator check that fails the build on
+regression.
+
+**Evidence.** All 10 cached lines repaired locally with zero API calls. Validator
+check in `tools/check_audio.py` fails on double-header or C2PA chunk in output.
+
+---
+
+## F9 — Edge-tts voice mismatch on fallback
+
+**Symptom.** When Gemini TTS hit 429 and fell back to edge-tts, the fallback
+failed with "Invalid voice 'Kore'."
+
+**Cause.** The fallback used the Gemini voice name (`Kore`) instead of the
+edge-tts voice (`am-ET-MekdesNeural`).
+
+**Fix.** `narration.py`: when falling back to edge-tts, use
+`film.get("voice_edge") or spec.get("voice") or edge.DEFAULT_VOICE`.
+
+---
+
+## F10 — Adjust-timing music update order bug
+
+**Symptom.** Music duration in `storyboard.json` stayed at 109s even after
+adjust-timing reduced picture duration to 46s.
+
+**Cause.** Music update code was inside the `if not adjustments:` early-return
+block, and `write_json` was called before music update.
+
+**Fix.** Reordered: apply shot adjustments → update music duration → then
+`write_json(original_path, sb)`. Also enforced schema minimum 1.5s.
+
+**Evidence.** After fix: music duration 109s → 46.3s (matches picture) in
+`storyboard.json`.

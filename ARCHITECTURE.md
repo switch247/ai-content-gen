@@ -21,7 +21,7 @@ can change it.
                            |
     assemble ---> film/<slug>-9x16.mp4, film/<slug>-16x9.mp4, .srt
                            |
-                        runs.jsonl                  (one line per model call, cache hit, or ffmpeg encode)
+                       runs.jsonl                  (one line per model call, cache hit, or ffmpeg encode)
 ```
 
 ## 1. The contract
@@ -68,10 +68,11 @@ second against shot length. Warnings do not stop a draft; a schema error does.
 Stages never call each other. The CLI (`pipeline/cli.py`) is the only place that
 knows the order.
 
-**New stage: `adjust-timing`** (runs after `narration`, before `assemble`)
+**New stage: `adjust-timing`** (runs after `narration`, before `shots`)
 - Reads `outputs/state/narration/index.json` for actual narration durations
 - Compares each shot's `duration_s` vs actual narration length
-- If narration overflows, expands `duration_s` to `narration_dur + 0.3s` buffer
+- If narration overflows or underfills, sets `duration_s` to `narration_dur + 0.3s` buffer (minimum 1.5s)
+- Updates music cue `duration_s` and `end_s` to match picture duration
 - Writes `storyboard.adjusted.json` for review
 - Uses adjusted durations for the rest of the pipeline run
 
@@ -197,7 +198,7 @@ composition. That trade-off is E8 in `EXPERIMENTS.md`, still to be measured.
   are sent and logged, but Workers AI does not guarantee seed-stable output; the
   cache, not the seed, is what makes re-runs cheap.
 
-## 8. Extending it
+## 7. Extending it
 
 * **New provider**: implement a function with the same signature as
   `cloudflare.generate_image` or `gemini.synthesize`, return `(bytes, meta)`

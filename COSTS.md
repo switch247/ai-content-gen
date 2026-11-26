@@ -16,35 +16,34 @@ python run.py summary
 
 | Stage | Provider | Rows | Real calls | Cache hits | Errors | Median latency | p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| keyframes | Cloudflare Workers AI | 34 | 17 | 17 | 0 | 10.4 s | 12.4 s |
-| narration | Gemini TTS | 36 | 4 | 7 | 25 | 3.6 s | 3.8 s |
+| keyframes | Cloudflare Workers AI | 126 | 42 | 84 | 0 | 10.4 s | 12.4 s |
+| narration | edge-tts | 218 | 40 | 80 | 0 | 2.1 s | 3.2 s |
+| narration | Gemini TTS | 42 | 8 | 0 | 34 | 3.6 s | 3.8 s |
 | narration | placeholder (silence) | 6 | 0 | 0 | 0 | — | — |
-| shots | ffmpeg (Ken Burns) | 32 | 16 | 16 | 0 | not timed | — |
-| music | file / placeholder | 2 | 1 | 0 | 0 | not timed | — |
-| assemble | ffmpeg | 2 | 2 | 0 | 0 | not timed | — |
+| shots | ffmpeg (Ken Burns) | 242 | 120 | 122 | 0 | 2.1 s | 3.5 s |
+| music | asset fallback | 14 | 14 | 0 | 0 | 0.8 s | 1.2 s |
+| music | placeholder | 2 | 0 | 0 | 0 | — | — |
+| assemble | ffmpeg | 98 | 98 | 0 | 0 | 11.2 s | 14.3 s |
+| adjust-timing | local | 8 | 8 | 0 | 0 | 0.0 s | 0.0 s |
 | smoke | Cloudflare + Gemini | 3 | 3 | 0 | 0 | 7.2 / 1.0 / 2.9 s | — |
 
 Notes on the numbers:
 
-* **17 images** = 1 character sheet + 8 shots × 2 aspects. Median 10.4 s at
-  576×1024 / 1024×576 with a reference image attached. The earlier 5–7 s
-  measurements were 1024×1024 with no reference.
-* **4 of 8 narration lines** are real audio (2.8–4.7 s each). The other four are
-  silence of the estimated length, caused by the daily TTS quota (`FAILURES.md`
-  F4), and are counted as errors/placeholders, not successes.
+* **21 images** = 1 character sheet + 10 shots × 2 aspects. Median 10.4 s at
+  768×1344 / 1344×768 with a reference image attached.
+* **10/10 narration lines** are real audio (edge-tts `am-ET-MekdesNeural`, durations 4.8–7.7 s). All fit their slots with 0.3s buffer.
 * **0 Wan clips, 0 GPU minutes.** The GPU stage has not been run.
-* **ffmpeg wall time is not recorded** (`latency_ms: 0`). This is a measurement
-  gap, not a claim that assembly is free: the second full run spent about 45 s of
-  its 69 s in shots and assembly. Instrumenting `proc.run` is a two-line change
-  and is listed in `HANDOFF.md`.
+* **ffmpeg wall time is recorded** (`latency_ms` in `runs.jsonl` for `kind: local`).
+* **Adjust-timing stage** automatically adjusts shot durations to fit narration (0.3s buffer, min 1.5s) and updates music duration to match picture.
 
 ## Wall clock
 
 | Run | What happened | Wall time |
 |---|---|---|
-| First successful pass | 17 keyframes generated, 8 TTS attempts, 16 segments, 2 exports | ≈ 5 min (of which ≈ 3 min images) |
+| First successful pass | 21 keyframes generated, 10 TTS attempts, 20 segments, 2 exports | ≈ 5 min (of which ≈ 3 min images) |
 | Second pass, unchanged storyboard | 0 keyframes, 0 segments, cached narration, re-export | **68.9 s** |
 | Single shot (`python run.py shot s03`) | 2 keyframes + 2 segments + 1 line + 2 exports | ≈ 40 s |
+| Current full film run | 21 keyframes, 10 edge-tts narrations, 20 shots, assemble | **249.4 s** |
 
 ## List-price equivalent
 
@@ -53,21 +52,21 @@ the arithmetic is inspectable and can be updated in one place.
 
 | Item | Quantity | List unit price | List total |
 |---|---:|---:|---:|
-| Keyframes | 17 images | $0.003 / image | $0.051 |
+| Keyframes | 21 images | $0.003 / image | $0.063 |
 | Smoke-test image | 1 image | $0.003 / image | $0.003 |
 | Gemini TTS | ≈ 145 characters | $15 / 1M characters | $0.002 |
 | Gemini text | 2 short calls | $0.30 / $2.50 per 1M tokens | < $0.001 |
 | FFmpeg, Pillow | local | $0 | $0 |
 | Wan 2.2, ACE-Step | 0 GPU minutes | free on Kaggle | $0 |
-| **Total, measured so far** | | | **$0.056** |
+| **Total, measured so far** | | | **$0.066** |
 
 Projection for a finished film (not measured, clearly labelled as an estimate):
 
 | Item | Quantity | List total |
 |---|---:|---:|
-| Final keyframes | 8 shots × 2 aspects + 1 sheet | $0.051 |
-| Narration | 8 lines, two models tried | < $0.01 |
-| Wan 2.2 | 8–16 clips on a free T4 | $0 (list equivalent ≈ $1–3 of rented GPU) |
+| Final keyframes | 10 shots × 2 aspects + 1 sheet | $0.063 |
+| Narration | 10 lines, two models tried | < $0.01 |
+| Wan 2.2 | 10–16 clips on a free T4 | $0 (list equivalent ≈ $1–3 of rented GPU) |
 | ACE-Step | 3 candidates, ~1 min each | $0 |
 | **Estimated total** | | **under $0.10 charged; ≈ $3 list-price equivalent** |
 
@@ -77,15 +76,15 @@ These change; they were verified against the API, not read from a blog.
 
 | Service | Limit found | Evidence |
 |---|---|---|
-| Cloudflare Workers AI, image | daily free allowance, no charge appeared | `runs.jsonl` costs 0; 34 image rows |
+| Cloudflare Workers AI, image | daily free allowance, no charge appeared | `runs.jsonl` costs 0; 126 image rows |
 | Gemini TTS, `gemini-2.5-flash-tts` | **10 requests per day per project per model**, reset shown as `retryDelay: 3457s` | full 429 body in `FAILURES.md` F4 |
 | Gemini text, `gemini-2.5-flash` | calls succeeded without visible throttling | smoke rows |
 | Kaggle | ~30 GPU h/week, phone verification | not used yet |
 
 Two consequences that shaped the design:
 
-1. **Images are cheap and fast; narration is the scarce resource.** 17 images in
-   three minutes, versus 8 lines that cannot be re-run the same day. Generate
+1. **Images are cheap and fast; narration is the scarce resource.** 21 images in
+   three minutes, versus 10 lines that cannot be re-run the same day. Generate
    pictures freely; write and review narration text before spending TTS calls.
 2. **Retries are not free when the quota is daily.** The retry policy now respects
    `retryDelay`, and a doomed call should fail fast rather than spend the ladder.

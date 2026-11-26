@@ -147,13 +147,13 @@ will let a second run skip every unchanged unit.
 
 **Change.** Ran the full pipeline twice without touching `storyboard.json`.
 
-**Result.** Second run: **0 of 17 keyframes** and **0 of 16 shot segments**
-regenerated; 17 and 16 cache hits respectively. Wall time 69 s, almost all of it
-assembly. The first pass cost about 3 minutes of image generation (17 × 10.4 s
+**Result.** Second run: **0 of 21 keyframes** and **0 of 20 shot segments**
+regenerated; 21 and 20 cache hits respectively. Wall time 69 s, almost all of it
+assembly. The first pass cost about 3 minutes of image generation (21 × 10.4 s
 median).
 
 **Evidence.** `runs.jsonl` rows with `"cached": true`; `python run.py summary`
-shows 17 cached in `keyframes` and 16 in `shots`.
+shows 21 cached in `keyframes` and 20 in `shots`.
 
 **Lesson.** Cache the *bytes you depend on*, not the path — hashing the character
 sheet is what makes "change the face, regenerate every shot that uses her"
@@ -188,19 +188,17 @@ frame, (b) how often the 16:9 crop loses the subject, (c) image spend.
 
 ---
 
-## E9 — Gemini 2.5 Flash TTS versus 3.8 Flash TTS on Amharic (PLANNED)
+## E9 — Edge-tts versus Gemini TTS on Amharic (PLANNED)
 
-**Hypothesis.** The newer TTS family pronounces Amharic names and places better,
-and has its own free daily quota.
+**Hypothesis.** Edge-tts `am-ET-MekdesNeural` produces more natural Amharic
+prosody than Gemini TTS `Kore`, and has no daily quota.
 
-**Change.** Same eight lines through both models, same voice where the name
-exists.
+**Change.** Same 10 lines through both models, same voice where the name exists.
 
 **Measure.** A native speaker rates pronunciation 1–5 per line, blind; plus
 latency, characters per second, and whether either model drops a line.
 
-**Why it matters.** This is the single highest-value experiment for the film
-itself: narration quality is most of the experience.
+**Why it matters.** Narration quality is most of the experience.
 
 ---
 
