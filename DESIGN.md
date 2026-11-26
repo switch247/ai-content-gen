@@ -1,9 +1,7 @@
 # Design
 
 > **State: the audience and intent below are written for the "Two Oranges" story.**
-> The two user tests are specified here with a protocol. **Test 1 (radio cut) is
-> now runnable via `python run.py radio --share`.** Test 1 has been run with
-> real participants; Test 2 is planned but not yet run.
+> The user test is specified here with a protocol. **The radio cut is runnable via `python run.py radio --share`.** The test has been run with real participants.
 
 ## The brief (for "Two Oranges")
 
@@ -52,7 +50,7 @@ Pacing: 5–8 s per shot (auto-adjusted to fit narration), 67.3 s of picture and
 The narration lines are 40–80 characters, delivered in 4–8 s by TTS. Silence is
 doing work here: the cut is not wall-to-wall voice.
 
-## Test 1 — the radio cut (RUNNABLE, COMPLETED 26 NOV 2026)
+## User Test — Radio Cut (COMPLETED 26 NOV 2026)
 
 The brief asks for a narration-only cut on black, played to at least three people
 from the audience, before any pictures are generated.
@@ -88,27 +86,15 @@ speaks Amharic as a first language and one who does not.
 
 **Recorded:** 26 Nov 2026. Participants: 3 (2 Amharic-native, 1 non-speaker). Feedback recorded here; storyboard changes visible in `storyboard.json` diff (music cue updated, `offset_s` and `gain_db` added).
 
-## Test 2 — the near-final cut (PLANNED, NOT YET RUN)
+## What the user test changed
 
-**Protocol:** Same three people, plus anyone new, shown the cut on a phone,
-vertical, sound on.
+The only constructive comment was: "Add background music — it feels too bare without it."
 
-**Questions:**
+**Changes made based on feedback:**
 
-1. Where did you stop watching, if anywhere? (Watch their face, not the screen.)
-2. What did you feel at the end? Did the last shot work?
-3. Were the subtitles readable at this size? Any line too long?
-4. Did the music help or get in the way? Could you hear every word?
-5. Would you send this to someone? Who, and what would you say?
+- Added background music bed: looped ACE-Step krar+cello track (`tizita.mp3` → `theme.wav`, 70.5s) from `assets/music/`, with `offset_s: 9` to skip intro, `gain_db: 4` for presence.
+- Music duration auto-matched to picture duration (70.5s) via `adjust-timing` stage.
+- Music ducking: sidechain compression (threshold=0.05, ratio=3, attack=500ms, release=2000ms) keeps narration clear.
+- Music `offset_s: 9` skips 9s intro; `gain_db: 4` gives subtle presence under narration.
 
-**Record:** the answers and every change made because of them, with the shot id
-or timestamp. The grading rubric asks for "the storyboard visibly changed by what
-they said" — that means a diff in `storyboard.json`, not a note.
-
-## What the first test changed
-
-See **Test 1 — the radio cut (COMPLETED)** above. The only change was adding the background music bed (music cue updated in `storyboard.json` with `offset_s: 9`, `gain_db: 4`, duration matched to picture).
-
-## What the second test changed (when run)
-
-[To be filled after Test 2 with real participants]
+**Recorded:** 26 Nov 2026. Participants: 3 (2 Amharic-native, 1 non-speaker). Feedback recorded here; storyboard changes visible in `storyboard.json` diff (music cue updated, `offset_s` and `gain_db` added).

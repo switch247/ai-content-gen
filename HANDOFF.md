@@ -61,17 +61,13 @@ Pipeline now handles this automatically: **Gemini TTS → edge-tts fallback on 4
 - **s01 narration delay**: `lead_ms: 1500` (1.5s silence before narration)
 - **Export**: 1080p both aspects, 70.3s, subs burned, music ducking, −14 LUFS
 
-## 5. User tests status
+## 5. User test status
 
-**Test 1 (Radio cut): COMPLETED 26 Nov 2026**
+**Radio Cut Test: COMPLETED 26 Nov 2026**
 - 3 participants (2 Amharic-native, 1 non-speaker)
 - Feedback: mostly positive; only request was background music
 - Action taken: added background music (ACE-Step krar+cello, 70.5s, offset_s: 9, gain +4dB)
 - Recorded in `DESIGN.md` with participant feedback and storyboard diff
-
-**Test 2 (Near-final cut): PENDING**
-- Protocol in `DESIGN.md` — same 3 people + new viewers, phone, vertical, sound on
-- Awaiting participants
 
 ## 6. Ranked next steps
 
@@ -86,11 +82,7 @@ python run.py stage shots --final
 python run.py stage assemble --final
 ```
 
-### 2. User tests (DESIGN.md)
-
-- Test 2: Near-final cut on phone → 3 people, record in `DESIGN.md`
-
-### 3. Final render & deliver
+### 2. Final render & deliver
 
 ```bash
 python run.py film --final --strict

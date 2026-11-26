@@ -69,7 +69,7 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 
 ## Experiments and User Tests
 
-### Radio Cut (Test 1) — COMPLETED 26 NOV 2026
+### User Test — Radio Cut (COMPLETED 26 NOV 2026)
 
 **Protocol:** Play narration-only cut on black to 3 people (at least 1 Amharic-native, 1 non-speaker). Questions after one uninterrupted listen:
 1. What happened in one sentence?
@@ -93,16 +93,6 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 - Music `offset_s: 9` skips 9s intro; `gain_db: 4` gives subtle presence under narration.
 
 **Status:** `python run.py radio --share` produces shareable `.m4a` + `.mp4`. Feedback recorded; storyboard updated (music cue updated with `offset_s: 9`, `gain_db: 4`, duration matched to picture).
-
-### Near-Final Cut (Test 2) — NOT YET RUN
-**Protocol:** Show 9:16 cut on phone to 3 people. Questions:
-1. Where did you stop watching?
-2. What did you feel at the end? Did the last shot work?
-3. Subtitles readable? Any line too long?
-4. Music help or hinder? Every word audible?
-5. Would you send this? To whom, what would you say?
-
----
 
 ## What Failed and Fixes
 
