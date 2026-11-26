@@ -169,3 +169,8 @@ def missing_placeholder(sb: dict) -> list[str]:
 
     walk(sb, "")
     return hits
+
+
+def save(sb: dict, path: Path) -> None:
+    """Save storyboard to JSON file."""
+    path.write_text(json.dumps(sb, indent=2, ensure_ascii=False), encoding="utf-8")

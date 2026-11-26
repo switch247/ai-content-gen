@@ -115,7 +115,8 @@
         "key": { "type": "string" },
         "seed": { "type": "integer", "minimum": 0 },
         "gain_db": { "type": "number" },
-        "instrumental": { "type": "boolean" }
+        "instrumental": { "type": "boolean" },
+        "offset_s": { "type": "number", "minimum": 0, "default": 0, "description": "Start offset in seconds into the audio file (e.g., skip intro)" }
       }
     },
     "shot": {

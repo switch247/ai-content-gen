@@ -1,25 +1,27 @@
 # Architecture
 
-The repository is a small studio: one contract, six stages, one log. Each stage
+The repository is a small studio: one contract, seven stages, one log. Each stage
 can be run alone, and each unit of work is cached by the hash of everything that
 can change it.
 
 ```
                     storyboard.json  (validated against schema/)
                            |
-   script ------> (draft only, never overwrites the contract)
+    script ------> (draft only, never overwrites the contract)
                            |
-   keyframes --> refs/*.png, keyframes/<aspect>/<shot>.png
+    keyframes --> refs/*.png, keyframes/<aspect>/<shot>.png
                            |
-   shots ------> shots/<aspect>/<shot>.mp4        (Wan clip if present, else Ken Burns)
+    shots ------> shots/<aspect>/<shot>.mp4        (Wan clip if present, else Ken Burns)
                            |
-   music ------> audio/music/<cue>.wav            (ACE-Step output if present, else placeholder)
+    music ------> audio/music/<cue>.wav            (ACE-Step output if present, else asset fallback, else placeholder)
                            |
-   narration --> audio/narration/<shot>.wav       (one file per shot)
+    narration --> audio/narration/<shot>.wav       (one file per shot, Gemini TTS + edge fallback)
                            |
-   assemble ---> film/<slug>-9x16.mp4, film/<slug>-16x9.mp4, .srt
+    adjust-timing --> storyboard.adjusted.json     (auto-adjust shot durations to fit narration)
                            |
-                       runs.jsonl                  (one line per model call or cache hit)
+    assemble ---> film/<slug>-9x16.mp4, film/<slug>-16x9.mp4, .srt
+                           |
+                        runs.jsonl                  (one line per model call, cache hit, or ffmpeg encode)
 ```
 
 ## 1. The contract
@@ -33,16 +35,16 @@ What the contract carries, and why:
 | Field | Used by | Reason |
 |---|---|---|
 | `film.style_block`, `negative_prompt` | keyframes | the fixed look, appended to every prompt so the style cannot drift |
-| `film.voice`, `voice_style` | narration | one voice for the whole film, with a per-line override |
+| `film.voice`, `voice_style`, `voice_edge` | narration | one voice for the whole film, with per-line/provider override |
 | `film.end_card` | assemble | the AI label is a deliverable, not a post-production afterthought |
 | `characters[].sheet_prompt` | keyframes | one identity anchor per character, generated once |
 | `shots[].keyframe.characters` | keyframes | which sheet images are passed as `input_image_1..n` |
-| `shots[].duration_s` | shots, assemble | the slot length every segment is conformed to |
-| `shots[].narration.text/subtitle` | narration, assemble | one WAV per shot, subtitles built from the same text |
+| `shots[].duration_s` | shots, assemble, adjust-timing | the slot length every segment is conformed to; auto-adjusted |
+| `shots[].narration.text/subtitle` | narration, assemble, adjust-timing | one WAV per shot, subtitles built from the same text; timing measured |
 | `shots[].motion.prompt` | shots | motion and camera only; the keyframe already holds the subject |
 | `shots[].fallback` | shots | the per-shot Ken Burns parameters |
 | `shots[].reason` | humans, `outputs/state/assemble/timeline-*.json` | why the shot exists |
-| `music.cues[]` | music, assemble | caption, duration, gain, start and end of each cue |
+| `music.cues[]` | music, assemble | caption, duration, gain, `offset_s`, start and end of each cue |
 
 Semantic checks that the schema cannot express live in `contract.check_semantics`:
 unique ids, character references that resolve, primary aspect declared,
@@ -58,12 +60,20 @@ second against shot length. Warnings do not stop a draft; a schema error does.
 | `script` | `brief.md` | `storyboard.draft.json` | Gemini text |
 | `keyframes` | character sheets, shots, style block | `media/refs/*.png`, `media/keyframes/<a>/<shot>.png` | FLUX.2 klein via Workers AI |
 | `shots` | keyframes, any existing Wan clip | `media/shots/<a>/<shot>.mp4`, `state/kaggle/video_jobs.json` | Wan 2.2 (on Kaggle) or ffmpeg |
-| `music` | music cues | `media/audio/music/<cue>.wav`, `state/kaggle/music_jobs.json` | ACE-Step (on Kaggle) or placeholder |
-| `narration` | narration lines | `media/audio/narration/<shot>.wav` | Gemini TTS |
+| `music` | music cues | `media/audio/music/<cue>.wav`, `state/kaggle/music_jobs.json` | ACE-Step (on Kaggle) or asset fallback / placeholder |
+| `narration` | narration lines | `media/audio/narration/<shot>.wav` | Gemini TTS (default) → edge-tts fallback on 429 |
+| `adjust-timing` | narration index, storyboard | `storyboard.adjusted.json` (review), adjusted durations in memory | pipeline logic (0.3s buffer) |
 | `assemble` | segments, WAVs, cues, subtitles | `media/film/*.mp4`, `.srt`, `state/assemble/*` | ffmpeg only |
 
 Stages never call each other. The CLI (`pipeline/cli.py`) is the only place that
 knows the order.
+
+**New stage: `adjust-timing`** (runs after `narration`, before `assemble`)
+- Reads `outputs/state/narration/index.json` for actual narration durations
+- Compares each shot's `duration_s` vs actual narration length
+- If narration overflows, expands `duration_s` to `narration_dur + 0.3s` buffer
+- Writes `storyboard.adjusted.json` for review
+- Uses adjusted durations for the rest of the pipeline run
 
 ## 3. Caching
 
@@ -86,8 +96,8 @@ dir = outputs/.cache/<stage>/<unit>/<key>/
 * **Hits are logged** with `"cached": true` and `latency_ms: 0`, so the saving is
   visible in `runs.jsonl` rather than implied.
 
-Measured effect: a second full run regenerated **0 of 17 keyframes** and
-**0 of 16 shot segments**, and finished in 69 s. The first pass took roughly
+Measured effect: a second full run regenerated **0 of 21 keyframes** and
+**0 of 20 shot segments**, and finished in ~60 s. The first pass took roughly
 5 minutes. `python run.py shot s03` changes one prompt and regenerates one
 keyframe, one segment and one narration line.
 
@@ -104,8 +114,8 @@ The fallback ladder, in order:
 |---|---|---|
 | Image call fails 3× | run aborts — a shot with no keyframe has nothing to fall back to | `runs.jsonl` errors, non-zero exit |
 | Wan clip missing or GPU quota gone | Ken Burns from the approved keyframe | `state/shots/index.json` `"source": "kenburns"` |
-| Music cue missing | 2-note soft pad, logged `status: "placeholder"` | `runs.jsonl` |
-| TTS fails or quota exhausted | silence of the estimated line length | `runs.jsonl` + `state/narration/index.json` |
+| Music cue missing | `assets/music/<cue>.wav` → placeholder pad, logged `status: "placeholder"` | `runs.jsonl` |
+| TTS fails or quota exhausted | Gemini → edge-tts → silence of estimated line length | `runs.jsonl` + `state/narration/index.json` |
 | Letterboxed image returned | deterministic crop in `imageops.repair` | `runs.jsonl` `letterbox_removed: true` |
 
 `--strict` turns every fallback into a hard failure, which is how the final
@@ -120,7 +130,7 @@ then runs a single ffmpeg command with one filter graph:
 ```
 [0:v] subtitles=<slug>-<aspect>.ass, setsar=1, fade=t=out:st=<end-0.8>:d=0.8  -> [v]
 
-[narration_i:a] aresample=48000, stereo, adelay=<shot_start+150ms>  -> voice_i
+[narration_i:a] aresample=48000, stereo, adelay=<shot_start+lead_ms>  -> voice_i
                                                                       |
                                                             amix (normalize=0) -> [vox]
                                                                       |
@@ -129,11 +139,19 @@ then runs a single ffmpeg command with one filter graph:
 [music:a] aresample=48000, stereo, atrim, volume=<cue gain>,
           fades, adelay=<cue start>                                -> [mus]
 
-[mus][vB] sidechaincompress=threshold=0.02:ratio=6:attack=300:release=1500 -> [ducked]
+[mus][vB] sidechaincompress=threshold=0.05:ratio=3:attack=500:release=2000 -> [ducked]
 [vA][ducked] amix=inputs=2:normalize=0, loudnorm=I=-14:TP=-1:LRA=11, alimiter -> [aout]
 
 -map [v] -map [aout] -c:v libx264 -c:a aac -movflags +faststart
 ```
+
+**Music `offset_s`**: The `offset_s` field in a music cue skips the first N seconds
+of the audio file before mixing (e.g., `offset_s: 9` skips a 9-second intro).
+Implemented via `atrim=start=N` in the ffmpeg filter chain.
+
+**Per-shot narration delay**: The `lead_ms` field in a shot's narration object
+delays that shot's narration start (e.g., `lead_ms: 1500` adds 1.5s of silence
+before the narration begins). Default is `film.narration_lead_ms` (150ms).
 
 Why this shape:
 
@@ -153,8 +171,7 @@ Known approximations, recorded rather than hidden:
 
 * `loudnorm` is single-pass. Two-pass is more accurate; it is a planned change,
   not a claim.
-* ffmpeg wall time is not yet recorded in `runs.jsonl` (`latency_ms: 0` for
-  local stages). The stage is deterministic, but `COSTS.md` needs the number.
+* ffmpeg wall time is recorded in `runs.jsonl` (`latency_ms` for `kind: local`).
 * The 16:9 cut is built from separately generated 16:9 keyframes and Ken Burns
   moves. When Wan clips exist they are rendered for the primary aspect only, so
   the secondary aspect stays on stills until a second GPU pass is paid for.
@@ -163,8 +180,8 @@ Known approximations, recorded rather than hidden:
 
 `film.primary_aspect` decides which aspect gets the expensive moving shots.
 Keyframes are generated natively in both aspects (measured: Workers AI honours
-`width`/`height`, see `EXPERIMENTS.md` E2), and every prompt asks for centred
-framing with headroom, so one still works in the other crop.
+`width`/`height`), and every prompt asks for centred framing with headroom,
+so one still works in the other crop.
 
 The alternative — generate one square master and crop — was rejected for now
 because it either upscales the vertical from 810 px wide or throws away the

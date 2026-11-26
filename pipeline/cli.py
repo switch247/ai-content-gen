@@ -3,7 +3,7 @@
   python run.py doctor     what is configured, what is missing
   python run.py smoke      one real call to each provider, logged
   python run.py validate   schema + timing + warnings
-  python run.py film       keyframes -> shots -> music -> narration -> assemble
+  python run.py film       keyframes -> shots -> music -> narration -> adjust-timing -> assemble
   python run.py shot s03   regenerate one shot and rebuild the film
   python run.py radio      black-screen radio cut for the first user test
   python run.py radio --print-script    text, slots, estimates; no network
@@ -25,9 +25,9 @@ from pathlib import Path
 from . import config, contract, proc, runlog, scriptcheck
 from .cache import Cache
 from .providers import cloudflare, gemini
-from .stages import assemble, keyframes, music, narration, radio, script, shots
+from .stages import adjust_timing, assemble, keyframes, music, narration, radio, script, shots
 
-STAGE_ORDER = ["keyframes", "shots", "music", "narration", "assemble"]
+STAGE_ORDER = ["keyframes", "shots", "music", "narration", "adjust-timing", "assemble"]
 
 
 def _banner(title: str) -> None:
@@ -97,7 +97,7 @@ def cmd_doctor(cfg, args) -> int:
     try:
         from .providers import edge
 
-        tts_default = config.env("TTS_PROVIDER") or "edge"
+        tts_default = config.env("TTS_PROVIDER") or "gemini"
         print(f"edge-tts      {'installed' if edge.available() else 'NOT installed (pip install edge-tts)'}")
         print(f"tts default   {tts_default}")
     except Exception as exc:  # noqa: BLE001
@@ -223,6 +223,8 @@ def cmd_film(cfg, args) -> int:
     shots.run(cfg, sb, log, aspects, only=only, force=args.force)
     music.run(cfg, sb, log)
     narration.run(cfg, sb, log, only=only, force=args.force, provider=getattr(args, "tts", None))
+    # Adjust timing based on actual narration durations
+    sb = adjust_timing.run(cfg, sb, log)
     results = assemble.run(cfg, sb, log, aspects)
 
     _banner("output")
@@ -317,6 +319,16 @@ def cmd_check_script(cfg, args) -> int:
     return scriptcheck.run(cfg, sb, log, use_llm=not args.no_llm, force=args.force)
 
 
+def cmd_adjust_timing(cfg, args) -> int:
+    sb = contract.load(validate=True)
+    log = runlog.RunLog(cfg.paths.runs)
+    sb = adjust_timing.run(cfg, sb, log)
+    if args.write:
+        contract.save(sb, cfg.paths.root / "storyboard.json")
+        print("Wrote adjusted storyboard.json")
+    return 0
+
+
 def cmd_ingest(cfg, args) -> int:
     path = Path(args.report)
     if not path.is_absolute():
@@ -367,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--strict", action="store_true", help="fail instead of falling back")
     common.add_argument("--force", action="store_true", help="ignore the cache")
     common.add_argument("--only", help="comma separated shot ids")
-    common.add_argument("--tts", choices=["edge", "gemini"], help="narration provider (default edge)")
+    common.add_argument("--tts", choices=["gemini", "edge"], help="narration provider (default gemini)")
 
     parser = argparse.ArgumentParser(prog="run.py", description="Heritage short pipeline")
     parser.add_argument("--final", action="store_true")
@@ -392,6 +404,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ingest = sub.add_parser("ingest", parents=[common])
     p_ingest.add_argument("report", help="kaggle report JSON, e.g. outputs/state/kaggle/video_report.json")
+
+    p_adjust = sub.add_parser("adjust-timing", parents=[common])
+    p_adjust.add_argument("--write", action="store_true", help="write adjusted storyboard.json (overwrite original)")
 
     p_film = sub.add_parser("film", parents=[common])
     p_film.add_argument("--aspects", nargs="+", help="subset of the declared aspects")
@@ -428,6 +443,7 @@ def main(argv: list[str] | None = None) -> int:
         "radio": cmd_radio,
         "check-script": cmd_check_script,
         "ingest": cmd_ingest,
+        "adjust-timing": cmd_adjust_timing,
     }
     try:
         return handlers[args.cmd](cfg, args)

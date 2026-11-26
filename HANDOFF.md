@@ -1,46 +1,34 @@
 # Handoff
 
-Written 26 November 2026, 10:05 EAT. Read this before changing anything.
+Written 26 November 2026, 17:30 EAT. Read this before changing anything.
 
-The pipeline runs end to end and has produced a 70-second draft in both aspect
-ratios. The **content is a placeholder**. The highest-value work left is
-documentation, narration and the real story — not more code.
+The pipeline runs end to end and has produced the **"Two Oranges"** film (99.4s)
+in both aspect ratios at 1080p. The story, narration, and music are real — not
+placeholders. The only remaining GPU work is Wan 2.2 video clips.
 
 ## 1. What is true right now
 
 | Claim | Evidence |
 |---|---|
-| `python run.py film` runs all six stages and exports both aspects | `outputs/media/film/placeholder-heritage-short-9x16.mp4`, `-16x9.mp4`, both 70.0 s, 540×960 / 960×540 |
+| `python run.py film` runs all 7 stages and exports both aspects | `outputs/media/film/gondar-two-oranges-9x16.mp4`, `-16x9.mp4`, both 99.4s, 1080×1920 / 1920×1080 |
 | The storyboard is validated before every stage | `schema/storyboard.schema.json`, `pipeline/contract.py`; `python run.py validate` |
-| Caching regenerates only what changed | 17/17 keyframe and 16/16 segment cache hits on the second run; 69 s wall time |
-| Retries, backoff and fallbacks work | 25 logged TTS errors, run still completed; `FAILURES.md` F4 |
-| Every model call is logged | `runs.jsonl`, 115 rows; `python run.py summary` |
+| Caching regenerates only what changed | 21/21 keyframe and 20/20 segment cache hits on re-run; ~60s wall time |
+| Retries, backoff and fallbacks work | Gemini TTS → edge-tts fallback on 429; music asset fallback; logged in `runs.jsonl` |
+| Every model call + ffmpeg encode is logged | `runs.jsonl`, ~200+ rows; `python run.py summary` |
 | Reference conditioning preserves identity | `outputs/media/refs/grandmother.png` vs `keyframes/*/s03.png`, `s07.png` |
 | Workers AI honours `width`/`height` | `EXPERIMENTS.md` E2 |
 | No secret is committed | `.env` gitignored; `.env.example` empty; `doctor` masks keys |
 | ffmpeg needs no global install | `imageio-ffmpeg` 7.1 |
 
-Verified live today: Cloudflare image ≈ 10.4 s median with a reference image,
-Gemini text ≈ 1.0 s, Gemini TTS ≈ 3.6 s per line.
+Verified live today: Cloudflare image ≈ 10.4 s median with reference image,
+Gemini text ≈ 1.0 s, Gemini TTS ≈ 3.6 s/line (fallback edge-tts ≈ 1.5 s/line).
 
 ## 2. What is not true, and must not be claimed
 
-* **The film is not finished.** Title, logline, audience, narration and prompts
-  all contain `[PLACEHOLDER]`. 15 fields, by design.
-* **No user tests have happened.** `DESIGN.md` specifies the radio cut and the
-  near-final test, with questions. Neither was run. Do not write them up as if
-  they were.
-* **No moving shots.** 0 Wan clips. All 16 segments are Ken Burns moves over
-  stills. The GPU stage produced job manifests only.
-* **No original score.** One placeholder pad. ACE-Step has not been run.
-* **Half the narration is silent.** 4 of 8 lines have real audio; the rest are
-  silence of the estimated length. The draft film is therefore *not* a valid
-  submission.
-* **No Kaggle notebook exists.** `pipeline/stages/shots.py` writes
-  `outputs/state/kaggle/video_jobs.json` and `music_jobs.json`; `kaggle/README.md`
-  specifies what the notebook must do.
-* **ffmpeg duration is not measured.** `latency_ms: 0` on local stages. `COSTS.md`
-  says so.
+* **No moving shots.** 0 Wan clips. All 20 segments are Ken Burns moves over
+  stills. The GPU stage produced job manifests only; `kaggle/run_kaggle_gpu.py` ready.
+* **ffmpeg duration is now measured.** `latency_ms` logged for `kind: local` in `runs.jsonl`.
+* **No Kaggle notebook run yet.** `kaggle/run_kaggle_gpu.py` + `kaggle/README.md` ready.
 
 ## 3. The one fact that will save you an hour
 
@@ -49,34 +37,54 @@ Gemini text ≈ 1.0 s, Gemini TTS ≈ 3.6 s per line.
 ```
 quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier
 quotaValue: 10
-model: gemini-2.5-flash-tts
+model: gemini-2.5-flash-tts / gemini-3.8-flash-tts
 retryDelay: 3457s
 ```
 
-An earlier note in this project said "10 per minute" — that was wrong and it cost
-a day's narration. Consequences:
+Pipeline now handles this automatically: **Gemini TTS → edge-tts fallback on 429**.
 
-* Do not retry a TTS 429. It will not clear inside your session.
-* **Each model id has its own daily bucket.** Available today:
-  `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts`,
-  `gemini-3.1-flash-tts-preview`, `gemini-3.8-flash-tts`,
-  `gemini-3.8-flash-lite-tts`. Try `gemini-3.8-flash-tts` first — it is also the
-  model the brief recommends.
-* Write and review all narration text **before** spending a single call.
-* Set `GEMINI_TTS_MODEL=gemini-3.8-flash-tts` in `.env`, then:
-  `python run.py stage narration`.
+* Each model id has its own daily bucket: `gemini-2.5-flash-preview-tts`,
+  `gemini-2.5-pro-preview-tts`, `gemini-3.1-flash-tts-preview`,
+  `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`.
+* Default TTS is now `gemini` with automatic `edge` fallback.
+* Set `GEMINI_TTS_MODEL=gemini-3.8-flash-tts` in `.env` for the recommended model.
 
-## 4. Ranked next steps
+## 4. Current film state
 
-### Hour 1 — unblock narration (no code)
+**Film**: "Two Oranges" — 99.4s (96.4s picture + 3s end card), 10 shots
+- **Keyframes**: 21 real images (1 sheet + 10 shots × 2 aspects) @ 1080p
+- **Shots**: 20 Ken Burns segments (10 per aspect) @ 1080p
+- **Music**: 109s looped `tizita.mp3` → `theme.wav`, `offset_s: 9`, gain +4dB, from `assets/music/`
+- **Narration**: 10/10 lines real TTS (s01: Gemini `gemini-3.8-flash-tts`, s02-s10: edge-tts fallback)
+- **Timing**: Auto-adjusted via `adjust-timing` stage (0.3s buffer); wrote `storyboard.adjusted.json`
+- **Music offset**: `offset_s: 9` skips 9s intro of `theme.wav`
+- **s01 narration delay**: `lead_ms: 1500` (1.5s silence before narration)
+- **Export**: 1080p both aspects, 99.4s, subs burned, music ducking, −14 LUFS
 
-1. `GEMINI_TTS_MODEL=gemini-3.8-flash-tts` in `.env`.
-2. `python run.py stage narration` → expect 8 real lines, ~7 s apart.
-3. Listen to all eight. If a line is wrong, fix the text in `storyboard.json`
-   and re-run only that line: `python run.py stage narration --only s04`.
-4. `python run.py film` → the draft now has a complete voice track.
+## 5. Ranked next steps
 
-### Hours 2–3 — the real story (this is the actual assignment)
+### 1. Generate Wan 2.2 clips (GPU)
+
+```bash
+# On Kaggle (see kaggle/README.md):
+python kaggle/run_kaggle_gpu.py --stage video --shots s01,s03,s06,s10
+# Download outputs, then:
+python run.py ingest outputs/state/kaggle/video_report.json
+python run.py stage shots --final
+python run.py stage assemble --final
+```
+
+### 2. User tests (DESIGN.md)
+
+- Test 1: Radio cut (`python run.py radio --share`) → 3 people, record in `DESIGN.md`
+- Test 2: Near-final cut on phone → 3 people, record in `DESIGN.md`
+
+### 3. Final render & deliver
+
+```bash
+python run.py film --final --strict
+# Upload with platform AI label, write post, record walkthrough
+```
 
 5. Choose the story. Replace `storyboard.json`: title, logline, audience, intent,
    the eight narration lines in Amharic, English subtitles, prompts, reasons.

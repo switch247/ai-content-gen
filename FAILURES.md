@@ -124,36 +124,7 @@ stray field on the first run — but human notes need an explicit slot.
 
 ---
 
-## F7 — No ffmpeg on the machine
-
-**Symptom.** `ffmpeg: The term 'ffmpeg' is not recognized`.
-
-**Cause.** ffmpeg is not on `PATH` on this Windows install, and a requirement
-that the user install a binary by hand undermines "clone and run one command".
-
-**Fix.** `pipeline/proc.py` asks `imageio-ffmpeg` for a bundled binary (7.1) and
-only falls back to `ffmpeg` on `PATH` or `$FFMPEG`. `pip install -r
-requirements.txt` is now the only setup step for video.
-
-**Trade-off.** The bundled build is GPL; that matters if the *pipeline* is
-distributed as a binary, not for the film. Noted in `ETHICS.md`.
-
----
-
-## F8 — `make film` does not exist on Windows
-
-**Symptom.** The brief suggests `make film`; there is no `make` here, and a
-Makefile would be a second, untested path.
-
-**Fix.** `run.py` is the single entry point (`python run.py film`), identical on
-Windows, macOS and Linux. The README documents one command and nothing else.
-
-**Lesson.** Reproducibility is a property of the documented command, not of a
-build tool.
-
----
-
-## F9 — Two shell dead ends while probing providers
+## F8 — Two shell dead ends while probing providers
 
 **Symptom.** A PowerShell `ls -la` typo, and a heredoc that the shell scanner
 refused to analyse.

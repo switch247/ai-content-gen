@@ -17,25 +17,94 @@ That one command is the whole pipeline. No `make`, no Node, no global ffmpeg.
 
 ## Status (honest, 26 November 2026)
 
-The pipeline is **working end to end**. The *content* is a placeholder: the story
-has not been chosen yet, so the film you can render today is a 70-second proof,
-not a submission.
+The pipeline is **working end to end** with the "Two Oranges" story.
 
 | Piece | State |
 |---|---|
-| `storyboard.json` | 8 shots, Amharic narration + English subs, schema-valid, **content marked `[PLACEHOLDER]`** |
-| `schema/storyboard.schema.json` | validates the storyboard before every stage |
-| `pipeline/` | all six stages: `script`, `keyframes`, `shots`, `music`, `narration`, `assemble` |
-| Caching | content-addressed; a second run regenerated 0 images and 0 shot segments |
-| `runs.jsonl` | real logged calls from a smoke test and three full runs |
-| Keyframes | **17 real images** (1 character sheet + 8 shots × 2 aspects), median 10.4 s |
-| Moving shots | **0 Wan clips, 16 Ken Burns fallbacks** — the GPU stage has not been run |
-| Music | **placeholder pad only** — ACE-Step has not been run |
-| Narration | **4 of 8 lines real Gemini TTS**, 4 fell back to silence on a quota error |
-| Export | `outputs/media/film/placeholder-heritage-short-9x16.mp4` and `-16x9.mp4`, 70.0 s, subtitles burned, score ducked, −14 LUFS |
+| `storyboard.json` | **10 shots**, "Two Oranges" story, Amharic narration + English subs, schema-valid |
+| `schema/storyboard.schema.json` | validates the storyboard before every stage; supports `offset_s` for music |
+| `pipeline/` | 7 stages: `keyframes`, `shots`, `music`, `narration`, `adjust-timing`, `assemble` (+ `radio`, `check-script`) |
+| Caching | content-addressed; re-runs reuse cached keyframes/shots/narration |
+| `runs.jsonl` | every model call + ffmpeg encode logged with latency, cost, GPU minutes |
+| Keyframes | **21 real images** (1 character sheet + 10 shots × 2 aspects), Cloudflare FLUX.2 klein |
+| Moving shots | **0 Wan clips, 20 Ken Burns fallbacks** — GPU stage not run |
+| Music | **1 ACE-Step track** (looped `tizita.mp3` → `theme.wav`, 109s, `offset_s: 9`) from `assets/music/` |
+| Narration | **10/10 lines real TTS** (Gemini `gemini-2.5-flash-preview-tts` + edge-tts fallback) |
+| Timing | **Auto-adjusted** via `adjust-timing` stage (0.3s buffer); writes `storyboard.adjusted.json` |
+| Export | `gondar-two-oranges-9x16.mp4` / `-16x9.mp4` @ 1080p, 99.4s, subs burned, music ducking, −14 LUFS |
 
-Read `HANDOFF.md` before touching anything: it lists what is verified, what is
-still a placeholder, and the ranked next steps.
+### New Features
+
+- **`adjust-timing` stage**: auto-expands shot durations to fit actual narration (0.3s buffer)
+- **Music `offset_s`**: start music at any offset into the file (e.g., skip intro)
+- **Default TTS = Gemini** with automatic **edge-tts fallback** on rate limit (429)
+- **Music asset fallback**: `assets/music/<cue>.wav` → `outputs/media/audio/music/` → placeholder
+- **`assets/music/theme.wav`** as default project music (copied to output on build)
+- **`offset_s` in music cue**: skip intro/lead-in of music file (e.g., `offset_s: 9` skips first 9s)
+- **Per-shot `lead_ms`**: delay narration start per shot (e.g., s01 has 1500ms lead)
+
+---
+
+## What the run produces
+
+```
+outputs/
+  media/
+    refs/grandmother.png                  character sheet (identity anchor)
+    keyframes/9x16/s01.png ...            one approved still per shot per aspect
+    keyframes/16x9/s01.png ...
+    shots/9x16/s01.mp4 ...                one segment per shot per aspect
+    audio/narration/s01.wav ...           one narration file per shot
+    audio/music/theme.wav                 chosen score (from assets/music/ or generated)
+    cards/9x16/endcard.png                end card, drawn in code
+    film/<slug>-9x16.mp4                  the deliverable
+    film/<slug>-16x9.mp4
+    film/<slug>-9x16.srt                  sidecar subtitles
+    smoke/                                provider smoke-test artefacts
+  state/                                  small JSON: indexes, timelines, Kaggle job manifests
+  .cache/                                 content-addressed stage cache (not committed)
+runs.jsonl                                one line per model call or cache hit + ffmpeg encodes
+storyboard.adjusted.json                  auto-written after adjust-timing (review changes)
+```
+
+Generated media is gitignored because it can be rebuilt from `storyboard.json`.
+The JSON in `outputs/state/` and `runs.jsonl` are committed: they are the
+evidence for `COSTS.md` and `EXPERIMENTS.md`.
+
+---
+
+## Setup
+
+Requirements: **Python 3.10+**. ffmpeg is not required globally — the
+`imageio-ffmpeg` package provides a binary.
+
+```bash
+python -m pip install -r requirements.txt
+cp .env.example .env        # Windows: copy .env.example .env
+```
+
+Fill in `.env` (never committed):
+
+| Variable | Where to get it | Free tier |
+|---|---|---|
+| `GEMINI_API_KEY` | <https://aistudio.google.com/apikey> | yes |
+| `CLOUDFLARE_ACCOUNT_ID` | the hex string in any Cloudflare dashboard URL: `https://dash.cloudflare.com/<ACCOUNT_ID>/...` | — |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → Workers & Pages → Workers AI → *Use REST API* | daily image allowance |
+| `KAGGLE_API_TOKEN` | Kaggle → Account → API → *Create New Token* | ~30 GPU h/week |
+
+Check it:
+
+```bash
+python run.py doctor     # keys present, providers reachable, ffmpeg version, placeholder count
+python run.py smoke      # one real call to each provider, logged to runs.jsonl
+```
+
+### The Cloudflare "user id" is the account id
+
+Workers AI has no separate user id. The value you need is the **account id**:
+the 32-character hex string in the dashboard URL, or `Account ID` on the
+Workers AI page, or from `npx wrangler whoami`. Copy it into
+`CLOUDFLARE_ACCOUNT_ID`. The API token must have *Workers AI → Read* at minimum.
 
 ---
 

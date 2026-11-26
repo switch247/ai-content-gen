@@ -21,6 +21,7 @@
       "volume": "+0%",
       "env_override": "EDGE_TTS_VOICE"
     },
+    "tts_fallback": "edge",
     "image": {
       "provider": "cloudflare",
       "id": "@cf/black-forest-labs/flux-2-klein-4b",

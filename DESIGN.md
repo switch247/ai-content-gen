@@ -1,65 +1,66 @@
 # Design
 
-> **State: the audience and intent below are written for the placeholder story.**
-> They exist so the pipeline has a real brief to be judged against, and so the
-> next person can see the shape the argument should take. They must be rewritten
-> when the real story is chosen. The two user tests have **not** been run yet —
-> they are specified here with a protocol, not reported as done.
+> **State: the audience and intent below are written for the "Two Oranges" story.**
+> The two user tests are specified here with a protocol. **Test 1 (radio cut) is
+> now runnable via `python run.py radio --share`.** Neither test has been run
+> with real participants yet — they are specified here with a protocol, not
+> reported as done.
 
-## The brief (placeholder, to be replaced)
+## The brief (for "Two Oranges")
 
-**Audience.** Family members between 16 and 40, in Addis Ababa and in the
+**Audience.** Family members between 16 and 40, in Gondar, Addis Ababa, and the
 diaspora, watching on a phone, in a feed, with the sound on but one ear free.
 They have heard the story second-hand. They have never seen the place.
 
-**Intent.** At the end they should feel the distance between the town as it was
-described and the town as it is, and want to ask an elder one more question
-before it is too late. The film should not resolve that feeling; it should make
-the question worth asking.
+**Intent.** At the end they should feel the asymmetry of memory — the city keeps
+its stones, we keep the road — and want to ask an elder about a place before it
+changes. The film should not resolve that feeling; it should make the question
+worth asking.
 
 **Where it will be watched.** Vertical, on a phone, in a feed: subtitles must be
 legible at arm's length, the subject must sit in the middle of the frame, and the
 first two seconds must work without sound.
 
 **What it must not be.** A tourism advert, a museum plaque, or a tribute that
-puts the elder on a pedestal. The narration is a grandchild talking, not a
+puts the elder on a pedestal. The narration is a grandchild remembering, not a
 documentary voice.
 
 ## Why the story is shaped this way
 
-The film is built as a circle: the same road at dawn in shot 1 and at dusk in
-shot 8. Between them are four kinds of evidence — hands, a market, an object, a
-face — and one turn, in shot 7, where the present tense arrives. The circle is
-the argument: the place is still there, the person is not.
+The film is built as a circle: the same road at dawn in shot 1 and at late
+morning in shot 10. Between them are four kinds of evidence — hands, a market,
+an object, a face — and one turn, in shot 9, where the present tense arrives
+(two oranges). The circle is the argument: the place is still there, the person
+is not.
 
 Every shot carries its reason in `storyboard.json`, because a shot that cannot
 justify itself is a shot the film probably does not need:
 
 | Shot | Size | Reason it exists |
 |---|---|---|
-| s01 | extreme wide | Establish the place before the story starts, so the walk has somewhere to happen. |
-| s02 | insert | A detail shot that makes the walk physical; hands and a basket say labour without narration. |
-| s03 | medium close | The first look at her face; the push-in asks the audience to listen rather than watch. |
-| s04 | wide | Show the market she described; the crowd is the world the story lives in. |
-| s05 | insert | The object that carries the family's memory; a cutaway that gives the narration room to breathe. |
-| s06 | close | Her hands are the evidence of the story; the tilt keeps the shot moving without asking the model for action. |
-| s07 | medium | Return to her face for the turn of the story, in different light so time has passed. |
-| s08 | extreme wide | Close the circle opened in shot one; the same road, now empty, so the audience feels the absence. |
+| s01 | extreme wide | Establish Gondar before the story starts, so the walk has somewhere to happen and the city is a character from the first frame. |
+| s02 | insert | Make the walk physical and say the thesis early: the feet know the stones, the stones do not know the feet. |
+| s03 | wide | Put four hundred years of stone on screen, so the shops that changed in forty years have something to be measured against. |
+| s04 | insert | Show the change as one object: a tailor's shop that now sells phones, with the old door still there. |
+| s05 | wide | The market is the place that has not changed; let the audience smell it through steam, sacks and leaves, with children running past. |
+| s06 | medium | Make 'the market does not recognise her' visible rather than narrated: the shopkeeper's hands serve her, but his face is out of frame. |
+| s07 | close | Return to her face for the smallest line in the film; the answer is a polite smile, not a complaint. |
+| s08 | insert | The purchase is the turn of the film; two oranges are a small, ordinary act that carries the whole question. |
+| s09 | close | Hold on the empty basket and the second orange; do not explain who it is for, because the audience has to do that work. |
+| s10 | extreme wide | Close the circle opened in shot one: she walks away, the camera stays, and the city keeps standing without her. |
 
-Pacing: 8–9 s per shot, 67 s of picture and a 3 s end card. The narration lines
-are 30–52 characters, which the TTS delivered in 2.3–4.7 s — well inside their
-slots, leaving room for silence. Silence is doing work here: the cut is not
-wall-to-wall voice.
+Pacing: 10–15 s per shot (auto-adjusted to fit narration), 96.4 s of picture and a 3 s end card = 99.4 s total.
+The narration lines are 50–75 characters, delivered in 2–12 s by TTS. Silence is
+doing work here: the cut is not wall-to-wall voice.
 
-## Test 1 — the radio cut (NOT RUN YET)
+## Test 1 — the radio cut (RUNNABLE, NOT YET TESTED WITH PARTICIPANTS)
 
 The brief asks for a narration-only cut on black, played to at least three people
 from the audience, before any pictures are generated.
 
-**How to build it:** `python run.py stage narration --aspects 9:16`, then play
-`outputs/media/audio/narration/*.wav` in shot order with 0.5 s between them. A
-one-command radio cut is not implemented; it is 20 lines in `assemble.py` and is
-the first thing the next agent should add (see `HANDOFF.md`).
+**How to build it:** `python run.py radio --share` — produces
+`outputs/media/radio/gondar-two-oranges-radio-9x16.mp4` (black screen + narration +
+music + subtitles) and `.m4a` for sharing.
 
 **Who to ask:** three people who match the audience above. At least one who
 speaks Amharic as a first language and one who does not.

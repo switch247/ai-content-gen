@@ -13,8 +13,8 @@
     "fps": 24,
     "aspects": ["9:16", "16:9"],
     "primary_aspect": "9:16",
-    "style_block": "warm documentary photography, 35mm film grain, muted earth palette of ochre, dust and deep green, soft early-morning light, shallow depth of field, no text in frame",
-    "negative_prompt": "text, watermark, logo, extra fingers, deformed hands, duplicated faces, plastic skin, oversaturated colours, modern western clothing",
+    "style_block": "warm documentary photography, 35mm film grain, muted earth palette of ochre, dust and deep green, soft early-morning light, shallow depth of field, no text in frame, Black Ethiopian subjects, authentic Gondar locations",
+    "negative_prompt": "text, watermark, logo, extra fingers, deformed hands, duplicated faces, plastic skin, oversaturated colours, modern western clothing, non-Ethiopian features, light skin, European faces, Asian faces, Caucasian features",
     "voice": "Kore",
     "voice_edge": "am-ET-MekdesNeural",
     "voice_style": "an elderly woman remembering out loud, unhurried, close to the microphone, warm and dry, long pauses",
@@ -29,7 +29,7 @@
     {
       "id": "grandmother",
       "name": "The woman from Gondar",
-      "sheet_prompt": "Studio portrait of an elderly Ethiopian woman in her mid seventies from Gondar, silver hair under a dark cotton headscarf, fine lines around the eyes, calm steady gaze, wearing a deep green hand-woven shawl over a cream cotton dress, plain dark grey background, soft north light, three-quarter view, documentary photograph",
+      "sheet_prompt": "Studio portrait of a Black Ethiopian woman in her mid seventies from Gondar, dark brown skin, silver hair under a dark cotton headscarf, fine lines around the eyes, calm steady gaze, wearing a deep green hand-woven shawl over a cream cotton dress, plain dark grey background, soft north light, three-quarter view, documentary photograph",
       "consent": "synthetic - no real person; not modelled on a named individual",
       "seed": 101
     }
@@ -40,42 +40,32 @@
         "id": "theme",
         "caption": "solo krar and soft cello, slow 3/4 lullaby, warm and restrained, no drums, sparse, room reverb, instrumental, leaves space for a speaking voice",
         "start_s": 0,
-        "end_s": 64.5,
-        "duration_s": 64.5,
+        "end_s": 109,
+        "duration_s": 109,
         "bpm": 62,
         "key": "D minor",
         "seed": 7,
-        "gain_db": -20,
-        "instrumental": true
-      },
-      {
-        "id": "turn",
-        "caption": "solo krar, sparse, rubato, single voice, no cello — the moment the second orange goes in the basket",
-        "start_s": 48.0,
-        "end_s": 54.0,
-        "duration_s": 6.0,
-        "bpm": 0,
-        "key": "D minor",
-        "seed": 13,
-        "gain_db": -16,
-        "instrumental": true
+        "gain_db": 4,
+        "instrumental": true,
+        "offset_s": 9
       }
     ]
   },
   "shots": [
     {
       "id": "s01",
-      "duration_s": 6.5,
+      "duration_s": 13.0,
       "scene": "the road into Gondar at dawn",
       "size": "extreme_wide",
       "camera": "static, slight drift",
       "reason": "Establish Gondar before the story starts, so the walk has somewhere to happen and the city is a character from the first frame.",
       "narration": {
         "text": "በጎንደር ጠዋት ቀዝቃዛ ነው። ይህን መንገድ ለአርባ ዓመታት ስመላለስ ቆይቻለሁ። ዛሬም ቀዝቃዛ ነው።",
-        "subtitle": "In Gondar, morning is cold. I have walked this road for forty years. Today is cold too."
+        "subtitle": "In Gondar, morning is cold. I have walked this road for forty years. Today is cold too.",
+        "lead_ms": 1500
       },
       "keyframe": {
-        "prompt": "extreme wide empty cobblestone road on the edge of Gondar at dawn, low stone walls, eucalyptus trees, thin highland mist, the stone towers of Fasil Ghebbi faint in the distance, one small elderly woman with a woven basket walking away from camera, warm dust tones",
+        "prompt": "extreme wide empty cobblestone road on the edge of Gondar at dawn, low stone walls, eucalyptus trees, thin highland mist, the stone towers of Fasilides Castle faint in the distance, one small elderly Black Ethiopian woman with a woven basket walking away from camera, dark skin, green shawl, warm dust tones",
         "seed": 1101,
         "characters": []
       },
@@ -88,7 +78,7 @@
     },
     {
       "id": "s02",
-      "duration_s": 6.5,
+      "duration_s": 11.0,
       "scene": "feet on wet stone",
       "size": "insert",
       "camera": "locked off, shallow focus",
@@ -98,7 +88,7 @@
         "subtitle": "My feet know the stones. But the stones don't know me. My shoes have changed. So have I."
       },
       "keyframe": {
-        "prompt": "close insert of worn leather shoes on wet dark cobblestones, the hem of a cream cotton dress and a deep green shawl above them, a woven grass basket handle in an old hand, morning light raking across the stone, shallow depth of field, ochre and brown palette",
+        "prompt": "close insert of worn leather shoes on wet dark cobblestones, the hem of a cream cotton dress and a deep green shawl above them, a woven grass basket handle in an old Black Ethiopian hand, morning light raking across the stone, shallow depth of field, ochre and brown palette",
         "seed": 1102,
         "characters": []
       },
@@ -111,7 +101,7 @@
     },
     {
       "id": "s03",
-      "duration_s": 6.5,
+      "duration_s": 10.0,
       "scene": "Fasil Ghebbi",
       "size": "wide",
       "camera": "slow drift right",
@@ -121,7 +111,7 @@
         "subtitle": "The castle has not moved. But the shops have changed. It has been four hundred years."
       },
       "keyframe": {
-        "prompt": "wide view of the stone walls and round towers of Fasil Ghebbi in Gondar at early morning, rough basalt masonry, grass growing between the stones, low mist, raking golden light across the wall, no people, monumental and quiet",
+        "prompt": "wide view of the stone walls and round towers of Fasilides Castle in Gondar at early morning, rough basalt masonry, grass growing between the stones, low mist, raking golden light across the wall, no people, monumental and quiet, UNESCO World Heritage site",
         "seed": 1103,
         "characters": []
       },
@@ -134,7 +124,7 @@
     },
     {
       "id": "s04",
-      "duration_s": 6.5,
+      "duration_s": 10.3,
       "scene": "the shop that changed",
       "size": "insert",
       "camera": "static",
@@ -144,7 +134,7 @@
         "subtitle": "The shop where clothes were sewn now sells phones. The owner has changed too."
       },
       "keyframe": {
-        "prompt": "narrow Ethiopian shopfront in Gondar, old carved wooden door and worn stone step, a blank hand-painted signboard with no lettering, phone cases and chargers arranged behind dusty glass, a wooden tailor's mannequin pushed into the corner, morning light, documentary photograph",
+        "prompt": "narrow Ethiopian shopfront in Gondar near Piazza, old carved wooden door and worn stone step, a blank hand-painted signboard with no lettering, phone cases and chargers arranged behind dusty glass, a wooden tailor's mannequin pushed into the corner, morning light, documentary photograph",
         "seed": 1104,
         "characters": []
       },
@@ -157,7 +147,7 @@
     },
     {
       "id": "s05",
-      "duration_s": 7.5,
+      "duration_s": 13.5,
       "scene": "the market",
       "size": "wide",
       "camera": "handheld drift",
@@ -167,7 +157,7 @@
         "subtitle": "But the market still smells the same. Leaves, coffee. I still recognise them."
       },
       "keyframe": {
-        "prompt": "busy morning market in Gondar, cloth umbrellas, sacks of red berbere and green coffee beans, steam rising from a coffee roaster, bundles of eucalyptus leaves, sellers and buyers in motion, two children running in the background, warm dusty light, wide documentary composition",
+        "prompt": "busy morning market in Gondar, cloth umbrellas, sacks of red berbere and green coffee beans, steam rising from a coffee roaster, bundles of eucalyptus leaves, Black Ethiopian sellers and buyers in motion, two Black Ethiopian children running in the background, warm dusty light, wide documentary composition",
         "seed": 1105,
         "characters": []
       },
@@ -180,7 +170,7 @@
     },
     {
       "id": "s06",
-      "duration_s": 7.5,
+      "duration_s": 10.5,
       "scene": "the young shopkeeper",
       "size": "medium",
       "camera": "slow push in",
@@ -190,7 +180,7 @@
         "subtitle": "The young man asks what I want. He doesn't know my name. Forty years I have bought here."
       },
       "keyframe": {
-        "prompt": "medium shot from behind the customer's shoulder of a young Ethiopian shopkeeper at a fruit stall, only his hands and apron visible, his face deliberately out of frame above the top edge, wrapping two oranges in newspaper on a wooden counter, weighing scale and paper bags, warm morning light, shallow depth of field",
+        "prompt": "medium shot from behind the customer's shoulder of a young Black Ethiopian shopkeeper at a fruit stall, only his dark hands and apron visible, his face deliberately out of frame above the top edge, wrapping two oranges in newspaper on a wooden counter, weighing scale and paper bags, warm morning light, shallow depth of field",
         "seed": 1106,
         "characters": []
       },
@@ -203,7 +193,7 @@
     },
     {
       "id": "s07",
-      "duration_s": 3.5,
+      "duration_s": 2.8,
       "scene": "her face at the stall",
       "size": "close",
       "camera": "static",
@@ -213,7 +203,7 @@
         "subtitle": "\"I'm fine,\" I say."
       },
       "keyframe": {
-        "prompt": "close-up portrait of the elderly woman from the reference, dark green shawl over a cream cotton dress, standing at the market stall, a small patient smile that is not sadness, looking slightly past the camera, warm morning light on one side of her face, 35mm grain",
+        "prompt": "close-up portrait of the elderly Black Ethiopian woman from the reference, dark green shawl over a cream cotton dress, standing at the market stall, a small patient smile that is not sadness, looking slightly past the camera, warm morning light on one side of her face, 35mm grain",
         "seed": 1107,
         "characters": ["grandmother"]
       },
@@ -226,7 +216,7 @@
     },
     {
       "id": "s08",
-      "duration_s": 3.5,
+      "duration_s": 4.0,
       "scene": "two oranges",
       "size": "insert",
       "camera": "static",
@@ -236,7 +226,7 @@
         "subtitle": "I buy two oranges."
       },
       "keyframe": {
-        "prompt": "insert shot of a wooden crate of bright oranges on a market stall, an elderly woman's weathered hand taking two oranges, the cuff of a deep green shawl at the edge of the frame, newspaper and a brass scale beside the crate, morning light, shallow depth of field",
+        "prompt": "insert shot of a wooden crate of bright oranges on a Gondar market stall, an elderly Black Ethiopian woman's weathered hand taking two oranges, the cuff of a deep green shawl at the edge of the frame, newspaper and a brass scale beside the crate, morning light, shallow depth of field",
         "seed": 1108,
         "characters": []
       },
@@ -249,7 +239,7 @@
     },
     {
       "id": "s09",
-      "duration_s": 6.0,
+      "duration_s": 10.3,
       "scene": "the second orange",
       "size": "close",
       "camera": "slow tilt down",
@@ -259,7 +249,7 @@
         "subtitle": "One is for me. I don't know who the other is for. There is nothing else in my basket."
       },
       "keyframe": {
-        "prompt": "close shot of an almost empty woven grass basket held against a cream cotton dress, one orange already inside, a second orange held in an old weathered hand above it, deep green shawl at the edge of frame, soft morning light, quiet composition, 35mm grain",
+        "prompt": "close shot of an almost empty woven grass basket held against a cream cotton dress, one orange already inside, a second orange held in an old weathered Black Ethiopian hand above it, deep green shawl at the edge of frame, soft morning light, quiet composition, 35mm grain",
         "seed": 1109,
         "characters": []
       },
@@ -272,7 +262,7 @@
     },
     {
       "id": "s10",
-      "duration_s": 7.5,
+      "duration_s": 11.0,
       "scene": "the road home",
       "size": "extreme_wide",
       "camera": "static",
@@ -282,7 +272,7 @@
         "subtitle": "The stones remember the castle. I remember the road. I showed the road to my children."
       },
       "keyframe": {
-        "prompt": "extreme wide view of the same cobblestone road as the opening, now in late morning, the elderly woman with her woven basket walking away from camera, the stone towers of Fasil Ghebbi behind her, long shadows, eucalyptus trees, dust in the air, camera static, the figure small in the frame",
+        "prompt": "extreme wide view of the same cobblestone road as the opening, now in late morning, the elderly Black Ethiopian woman with her woven basket walking away from camera, the stone towers of Fasilides Castle behind her, long shadows, eucalyptus trees, dust in the air, camera static, the figure small in the frame",
         "seed": 1110,
         "characters": []
       },

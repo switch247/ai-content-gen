@@ -49,9 +49,14 @@ def _audio_graph(cfg, sb: dict, aspects_unused=None) -> tuple[list, str]:
         args += ["-i", str(path)]
         dur = float(cue["duration_s"])
         gain = cue.get("gain_db", cfg.render.get("music_gain_db", -20))
+        offset = float(cue.get("offset_s", 0))
         chain = (
             f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-            f"atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,volume={gain}dB,"
+        )
+        if offset > 0:
+            chain += f"atrim=start={offset:.3f},asetpts=PTS-STARTPTS,"
+        chain += (
+            f"atrim=end={dur:.3f},asetpts=PTS-STARTPTS,volume={gain}dB,"
             f"afade=t=in:st=0:d=1.5,afade=t=out:st={max(0.0, dur - 2.0):.3f}:d=2"
         )
         start_ms = int(round(float(cue["start_s"]) * 1000))
@@ -90,7 +95,7 @@ def _audio_graph(cfg, sb: dict, aspects_unused=None) -> tuple[list, str]:
     peak = cfg.render.get("true_peak_db", -1)
     filters += [
         "[vox]asplit=2[vA][vB]",
-        "[mus][vB]sidechaincompress=threshold=0.02:ratio=6:attack=300:release=1500[ducked]",
+        "[mus][vB]sidechaincompress=threshold=0.05:ratio=3:attack=500:release=2000[ducked]",
         f"[vA][ducked]amix=inputs=2:normalize=0,loudnorm=I={lufs}:TP={peak}:LRA=11,"
         f"alimiter=limit=0.95[aout]",
     ]

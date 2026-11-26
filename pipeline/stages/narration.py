@@ -3,15 +3,14 @@
 One file per shot keeps re-takes cheap and makes timing trivial: the assembly
 stage just places each file at its shot's start time.
 
-Two providers, chosen with `--tts` or `TTS_PROVIDER`:
+Providers (chosen with `--tts` or `TTS_PROVIDER`):
 
-* `edge` (default) - free, no key, no documented quota. Drafts, tests, the radio
-  cut, and anything the text may still change after.
-* `gemini` - better prosody, but the free tier allows 10 requests per day per
-  model. Only for a locked final cut, and only after the text is approved.
+* `gemini` (default) - better prosody, but free tier allows 10 requests/day/model.
+  Falls back to `edge` on rate limit (429) or quota exhaustion.
+* `edge` - free, no key, no documented quota. Drafts, tests, radio cut.
 
-A failed line falls back to silence of the estimated length and is logged as a
-placeholder, so a draft always renders. `--strict` turns that into a hard error.
+A failed line falls back to silence of estimated length, logged as placeholder.
+`--strict` turns that into a hard error.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ from . import narration_path, say, write_json
 
 STAGE = "narration"
 PROMPT_VERSION = 2
-PROVIDERS = ("edge", "gemini")
+PROVIDERS = ("gemini", "edge")
 
 
 def wav_duration(path) -> float:
@@ -50,6 +49,12 @@ def provider_spec(cfg, provider: str, film: dict) -> tuple[dict, str]:
     return spec, voice
 
 
+def is_rate_limit_error(exc: Exception) -> bool:
+    """Check if exception is a rate limit (429) error."""
+    msg = str(exc).lower()
+    return "429" in msg or "quota" in msg or "rate limit" in msg
+
+
 def run(
     cfg,
     sb: dict,
@@ -59,8 +64,11 @@ def run(
     provider: str | None = None,
 ) -> dict:
     film = sb["film"]
-    provider = provider or configmod.env("TTS_PROVIDER") or "edge"
+    # Default to gemini, fallback order: gemini -> edge
+    provider = provider or configmod.env("TTS_PROVIDER") or "gemini"
+    fallback_provider = cfg.raw.get("models", {}).get("tts_fallback", "edge")
     spec, voice_default = provider_spec(cfg, provider, film)
+    fallback_spec, _ = provider_spec(cfg, fallback_provider, film)
     style_default = film.get("voice_style")
 
     key = ""
@@ -70,7 +78,10 @@ def run(
         except Exception:  # noqa: BLE001
             if cfg.strict:
                 raise SystemExit("narration: GEMINI_API_KEY is required with --strict")
-    elif not edge.available():
+            provider = fallback_provider
+            spec, voice_default = provider_spec(cfg, provider, film)
+            say(f"  narration: no GEMINI_API_KEY, falling back to {provider}")
+    elif provider == "edge" and not edge.available():
         if cfg.strict:
             raise SystemExit("narration: edge-tts is not installed (pip install edge-tts)")
         say("  narration: edge-tts is not installed - falling back to silence")
@@ -122,73 +133,109 @@ def run(
             cache.publish(entry["paths"]["line.wav"], dest)
             log.cache_hit(STAGE, sid, spec["id"], provider, [str(dest)], kind="model")
         elif provider == "gemini" and not key:
-            seconds = min(spans[sid].duration_s - 0.1, placeholder.estimate_speech_s(text))
-            placeholder.write(dest, placeholder.silence(seconds))
-            log.placeholder(STAGE, sid, "silent-narration", seconds=round(seconds, 2))
-            say(f"  narration: {sid} PLACEHOLDER (no GEMINI_API_KEY)")
+            # No key, try fallback
+            provider = fallback_provider
+            spec, voice_default = provider_spec(cfg, provider, film)
+            voice = (line.get("voice") or voice_default) if provider == "gemini" else voice_default
+            say(f"  narration: {sid} falling back to {provider}")
         elif provider == "edge" and not edge.available():
+            if cfg.strict:
+                raise SystemExit("narration: edge-tts is not installed (pip install edge-tts)")
             seconds = min(spans[sid].duration_s - 0.1, placeholder.estimate_speech_s(text))
             placeholder.write(dest, placeholder.silence(seconds))
             log.placeholder(STAGE, sid, "silent-narration-no-edge", seconds=round(seconds, 2))
-        else:
-            say(f"  narration: {sid} {provider} ({len(text)} chars)")
+            continue
 
-            def call(text=text, voice=voice, style=style, sid=sid):
-                if provider == "gemini":
-                    return gemini.synthesize(text, key=key, model=spec["id"], voice=voice, style=style)
-                return edge.synthesize(
-                    text,
-                    voice=voice,
-                    rate=str(spec.get("rate", edge.DEFAULT_RATE)),
-                    pitch=str(spec.get("pitch", edge.DEFAULT_PITCH)),
-                    volume=str(spec.get("volume", edge.DEFAULT_VOLUME)),
-                    log=None,
-                    stage=STAGE,
-                    unit=sid,
-                    attempts=1,
-                )
+        say(f"  narration: {sid} {provider} ({len(text)} chars)")
 
-            try:
-                audio, meta = with_retries(
-                    call,
-                    attempts=4 if provider == "edge" else 4,
-                    base_delay=2.0 if provider == "edge" else 2.0,
-                    on_error=lambda attempt, exc, sid=sid: log.failure(
-                        STAGE, sid, provider, spec["id"], str(exc), attempt
-                    ),
-                )
-            except RetryExhausted as exc:
+        def call(text=text, voice=voice, style=style, sid=sid):
+            if provider == "gemini":
+                return gemini.synthesize(text, key=key, model=spec["id"], voice=voice, style=style)
+            return edge.synthesize(
+                text,
+                voice=voice,
+                rate=str(spec.get("rate", edge.DEFAULT_RATE)),
+                pitch=str(spec.get("pitch", edge.DEFAULT_PITCH)),
+                volume=str(spec.get("volume", edge.DEFAULT_VOLUME)),
+                log=None,
+                stage=STAGE,
+                unit=sid,
+                attempts=1,
+            )
+
+        try:
+            audio, meta = with_retries(
+                call,
+                attempts=4,
+                base_delay=2.0,
+                on_error=lambda attempt, exc, sid=sid: log.failure(
+                    STAGE, sid, provider, spec["id"], str(exc), attempt
+                ),
+            )
+        except RetryExhausted as exc:
+            # Check if it's a rate limit error and we can fallback
+            last_exc = exc.last
+            if provider == "gemini" and is_rate_limit_error(last_exc) and fallback_provider != "gemini":
+                say(f"  narration: {sid} rate limited on {spec['id']}, falling back to {fallback_provider}")
+                provider = fallback_provider
+                spec = fallback_spec
+                # Use appropriate voice for fallback provider
+                if fallback_provider == "gemini":
+                    voice = (line.get("voice") or voice_default)
+                else:
+                    voice = film.get("voice_edge") or spec.get("voice") or edge.DEFAULT_VOICE
+                # Retry with fallback provider
+                try:
+                    audio, meta = with_retries(
+                        call,
+                        attempts=4,
+                        base_delay=2.0,
+                        on_error=lambda attempt, exc, sid=sid: log.failure(
+                            STAGE, sid, provider, spec["id"], str(exc), attempt
+                        ),
+                    )
+                except RetryExhausted as exc2:
+                    if cfg.strict:
+                        raise
+                    seconds = min(spans[sid].duration_s - 0.1, placeholder.estimate_speech_s(text))
+                    placeholder.write(dest, placeholder.silence(seconds))
+                    log.placeholder(STAGE, sid, "silent-narration-after-fallback", error=str(exc2.last)[:200])
+                    say(f"  narration: {sid} FALLBACK silence (fallback also failed: {str(exc2.last)[:60]})")
+                else:
+                    cache.store(sid, key_id, {"line.wav": audio}, {"text": text, **meta})
+                    placeholder.write(dest, audio)
+            else:
                 if cfg.strict:
                     raise
                 seconds = min(spans[sid].duration_s - 0.1, placeholder.estimate_speech_s(text))
                 placeholder.write(dest, placeholder.silence(seconds))
-                log.placeholder(STAGE, sid, "silent-narration-after-failure", error=str(exc.last)[:200])
-                say(f"  narration: {sid} FALLBACK silence (TTS failed: {str(exc.last)[:60]})")
-            else:
-                cache.store(sid, key_id, {"line.wav": audio}, {"text": text, **meta})
-                placeholder.write(dest, audio)
-                charged = 0.0
-                listed = 0.0
-                if provider == "gemini":
-                    charged = cfg.price("tts_per_mchar")["charged_usd"] * meta["characters"] / 1_000_000
-                    listed = cfg.price("tts_per_mchar")["list_usd"] * meta["characters"] / 1_000_000
-                log.write(
-                    stage=STAGE, unit=sid, provider=provider, model=spec["id"],
-                    latency_ms=meta["latency_ms"], voice=voice, style=style,
-                    params={"characters": meta["characters"], "voice": voice},
-                    outputs=[str(dest)], kind="model",
-                    cost_usd=charged, list_usd=listed,
-                    licence_note=(
-                        "unofficial edge read-aloud client; no commercial grant"
-                        if provider == "edge" else None
-                    ),
-                )
-                spacing = (
-                    float(cfg.render.get("tts_spacing_s", 7))
-                    if provider == "gemini"
-                    else float(cfg.render.get("edge_spacing_s", 1))
-                )
-                time.sleep(spacing)
+                log.placeholder(STAGE, sid, "silent-narration-after-failure", error=str(last_exc)[:200])
+                say(f"  narration: {sid} FALLBACK silence (TTS failed: {str(last_exc)[:60]})")
+        else:
+            cache.store(sid, key_id, {"line.wav": audio}, {"text": text, **meta})
+            placeholder.write(dest, audio)
+            charged = 0.0
+            listed = 0.0
+            if provider == "gemini":
+                charged = cfg.price("tts_per_mchar")["charged_usd"] * meta["characters"] / 1_000_000
+                listed = cfg.price("tts_per_mchar")["list_usd"] * meta["characters"] / 1_000_000
+            log.write(
+                stage=STAGE, unit=sid, provider=provider, model=spec["id"],
+                latency_ms=meta["latency_ms"], voice=voice, style=style,
+                params={"characters": meta["characters"], "voice": voice},
+                outputs=[str(dest)], kind="model",
+                cost_usd=charged, list_usd=listed,
+                licence_note=(
+                    "unofficial edge read-aloud client; no commercial grant"
+                    if provider == "edge" else None
+                ),
+            )
+            spacing = (
+                float(cfg.render.get("tts_spacing_s", 7))
+                if provider == "gemini"
+                else float(cfg.render.get("edge_spacing_s", 1))
+            )
+            time.sleep(spacing)
 
         duration = wav_duration(dest)
         index["units"][sid] = {

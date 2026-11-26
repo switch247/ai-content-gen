@@ -21,6 +21,7 @@ import time
 from . import config as configmod
 from .contract import timeline
 from .providers import gemini
+from .providers import ProviderError
 from .retry import with_retries
 from .stages import write_json
 
@@ -73,51 +74,85 @@ def _measured(cfg, sb: dict) -> dict[str, float]:
     return out
 
 
-def _backtranslate(
-    cfg, log, text: str, cache: dict, sid: str = "", force: bool = False
-) -> tuple[str, str]:
-    """Return (english, source) where source is 'cache' or 'gemini'."""
-    cached = cache.get(text)
-    if not force and isinstance(cached, dict) and cached.get("v") == CACHE_VERSION:
-        return cached["english"], "cache"
+def _backtranslate_batch(
+    cfg, log, texts: list[str], cache: dict, sids: list[str], force: bool = False
+) -> list[tuple[str, str]]:
+    """Translate all lines in ONE call with full context. Returns list of (english, source)."""
+    # Check cache first
+    results = []
+    uncached_texts = []
+    uncached_sids = []
+    for text, sid in zip(texts, sids):
+        cached = cache.get(text)
+        if not force and isinstance(cached, dict) and cached.get("v") == CACHE_VERSION:
+            results.append((cached["english"], "cache"))
+        else:
+            results.append(None)  # placeholder
+            uncached_texts.append(text)
+            uncached_sids.append(sid)
+
+    if not uncached_texts:
+        return results
 
     key = cfg.gemini_key()
     model = cfg.model("text")["id"]
+    # Build single prompt with all lines numbered
     prompt = (
-        "Translate this Amharic sentence into plain English. Keep the order of ideas "
-        "and the literal meaning; do not improve or poeticise it. Reply with the "
-        f"translation only, no quotation marks.\n\n{text}"
+        "Translate each Amharic line into plain English. Keep literal meaning, "
+        "do not poeticise. Reply with JSON only: {\"translations\": [\"line1\", \"line2\", ...]}\n\n"
     )
+    for i, text in enumerate(uncached_texts, 1):
+        prompt += f"{i}. {text}\n"
+
     started = time.perf_counter()
-    english, meta = with_retries(
+    english_json, meta = with_retries(
         lambda: gemini.generate_text(
             prompt,
             key=key,
             model=model,
             temperature=0.0,
-            max_output_tokens=1024,
+            max_output_tokens=2048,
             thinking_budget=0,
         ),
         attempts=4,
         base_delay=2.0,
-        on_error=lambda attempt, exc, sid=sid: log.failure(
-            STAGE, sid or text[:24], "gemini", model, str(exc), attempt
+        on_error=lambda attempt, exc, sid=uncached_sids[0]: log.failure(
+            STAGE, sid or "batch", "gemini", model, str(exc), attempt
         ),
     )
     elapsed = int((time.perf_counter() - started) * 1000)
-    english = english.strip().strip('"').strip()
-    cache[text] = {
-        "english": english,
-        "model": model,
-        "v": CACHE_VERSION,
-        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
-    }
+
+    try:
+        translations = json.loads(english_json.strip())["translations"]
+    except (json.JSONDecodeError, KeyError) as exc:
+        raise ProviderError(f"Gemini batch translation returned invalid JSON: {english_json[:200]}") from exc
+
+    if len(translations) != len(uncached_texts):
+        raise ProviderError(f"Batch translation count mismatch: got {len(translations)}, expected {len(uncached_texts)}")
+
+    # Fill results and cache
+    uc_idx = 0
+    for i, res in enumerate(results):
+        if res is None:
+            eng = translations[uc_idx].strip().strip('"').strip()
+            text = uncached_texts[uc_idx]
+            sid = uncached_sids[uc_idx]
+            cache[text] = {
+                "english": eng,
+                "model": model,
+                "v": CACHE_VERSION,
+                "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }
+            results[i] = (eng, "gemini")
+            uc_idx += 1
+
+    # Log one batch call
     log.write(
-        stage=STAGE, unit=sid or text[:24], provider="gemini", model=model,
+        stage=STAGE, unit="batch", provider="gemini", model=model,
         latency_ms=meta.get("latency_ms", elapsed), kind="model",
-        params={"characters": len(text), "output_tokens": meta.get("output_tokens", 0)},
+        params={"characters": sum(len(t) for t in uncached_texts), "output_tokens": meta.get("output_tokens", 0), "lines": len(uncached_texts)},
     )
-    return english, "gemini"
+    return results
 
 
 def run(cfg, sb: dict, log, use_llm: bool = True, force: bool = False) -> int:
@@ -127,6 +162,28 @@ def run(cfg, sb: dict, log, use_llm: bool = True, force: bool = False) -> int:
     spans = timeline(sb)
     failures = 0
     use_llm = use_llm and bool(configmod.env("GEMINI_API_KEY"))
+
+    # Collect all texts for batched translation
+    texts_to_translate = []
+    sids_to_translate = []
+    if use_llm:
+        for span in spans:
+            line = span.shot["narration"]
+            if line.get("subtitle"):
+                texts_to_translate.append(line["text"])
+                sids_to_translate.append(span.id)
+
+    # Batch translate all at once
+    backtranslations = {}
+    if texts_to_translate:
+        try:
+            batch_results = _backtranslate_batch(cfg, log, texts_to_translate, cache, sids_to_translate, force=force)
+            for sid, (eng, src) in zip(sids_to_translate, batch_results):
+                backtranslations[sid] = (eng, src)
+        except Exception as exc:  # noqa: BLE001 - the check must never kill a run
+            print(f"warning: batch back-translation failed: {str(exc)[:120]}")
+            for sid in sids_to_translate:
+                backtranslations[sid] = (f"(translation failed: {str(exc)[:80]})", "error")
 
     print(f"\n{film['title']}  script check ({film['narration_language_label']})\n")
     header = f"{'id':<5}{'chars':>6}{'est':>6}{'spoken':>8}{'slot':>6}{'fit':>6}  {'drift':>6}  verdict"
@@ -142,11 +199,7 @@ def run(cfg, sb: dict, log, use_llm: bool = True, force: bool = False) -> int:
         fit = span.duration_s - spoken
 
         if use_llm and subtitle:
-            try:
-                back, source = _backtranslate(cfg, log, text, cache, sid=span.id, force=force)
-            except Exception as exc:  # noqa: BLE001 - the check must never kill a run
-                back, source = f"(translation failed: {str(exc)[:80]})", "error"
-                print(f"warning: {span.id}: back-translation failed: {str(exc)[:120]}")
+            back, source = backtranslations.get(span.id, ("", "skipped"))
             ratio = similarity(back, subtitle) if source != "error" else 0.0
         else:
             back, source, ratio = "", "skipped", 1.0
