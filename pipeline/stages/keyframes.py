@@ -57,7 +57,7 @@ def run(cfg, sb: dict, log, aspects: list[str], only: set[str] | None = None, fo
 
     # --- character sheets ------------------------------------------------
     sheets: dict[str, Path] = {}
-    list_size = (1024, 1024) if cfg.final else (768, 768)
+    list_size = (768, 768)
     for character in sb["characters"]:
         prompt = _sheet_prompt(character, film)
         seed = character.get("seed", 100)

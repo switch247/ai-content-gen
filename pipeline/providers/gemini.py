@@ -58,6 +58,7 @@ def generate_text(
     temperature: float = 0.7,
     max_output_tokens: int = 8192,
     json_mode: bool = False,
+    thinking_budget: int | None = None,
     timeout: int = 120,
 ) -> tuple[str, dict]:
     body: dict = {
@@ -68,10 +69,13 @@ def generate_text(
         body["systemInstruction"] = {"parts": [{"text": system}]}
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
+    if thinking_budget is not None:
+        body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": thinking_budget}
 
     payload, latency_ms = _post(f"models/{model}:generateContent", key, body, timeout=timeout)
     try:
-        parts = payload["candidates"][0]["content"]["parts"]
+        candidate = payload["candidates"][0]
+        parts = candidate["content"]["parts"]
         text = "".join(p.get("text", "") for p in parts)
     except (KeyError, IndexError) as exc:
         raise ProviderError(f"Gemini returned no text: {str(payload)[:300]}") from exc
@@ -82,6 +86,7 @@ def generate_text(
         "model": model,
         "input_tokens": usage.get("promptTokenCount", 0),
         "output_tokens": usage.get("candidatesTokenCount", 0),
+        "finish_reason": candidate.get("finishReason"),
         "temperature": temperature,
     }
     return text, meta

@@ -1,10 +1,13 @@
 .env
 .env.*
 !.env.example
+opencode.json
 
 # generated media (regenerate with `python run.py film`)
 outputs/media/
 outputs/.cache/
+outputs/state/
+outputs/
 
 # python
 __pycache__/

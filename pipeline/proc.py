@@ -9,10 +9,15 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 CRF = {"draft": 23, "final": 18}
 PRESET = {"draft": "veryfast", "final": "medium"}
+
+# Wall time of the most recent ffmpeg call, in milliseconds. Stages that need a
+# single row for a composite operation read this immediately after the call.
+LAST_ELAPSED_MS = 0
 
 
 class FFmpegError(RuntimeError):
@@ -38,8 +43,26 @@ def version() -> str:
     return (out.stdout or out.stderr).splitlines()[0]
 
 
-def run(args: list, cwd: Path | None = None, timeout: int = 3600) -> str:
+def run(
+    args: list,
+    cwd: Path | None = None,
+    timeout: int = 3600,
+    *,
+    label: str | None = None,
+    log=None,
+    stage: str = "ffmpeg",
+    unit: str | None = None,
+    meta: dict | None = None,
+) -> str:
+    """Run ffmpeg, time it, and optionally write one measured row to runs.jsonl.
+
+    Every encode goes through here, so `provider: "ffmpeg"` rows are both a
+    count of encoder invocations and the missing wall-clock measurement that
+    COSTS.md used to call out.
+    """
+    global LAST_ELAPSED_MS
     cmd = [ffmpeg_exe(), "-hide_banner", "-nostdin", "-y", *[str(a) for a in args]]
+    started = time.perf_counter()
     proc = subprocess.run(
         cmd,
         cwd=str(cwd) if cwd else None,
@@ -49,9 +72,29 @@ def run(args: list, cwd: Path | None = None, timeout: int = 3600) -> str:
         errors="replace",
         timeout=timeout,
     )
+    LAST_ELAPSED_MS = int((time.perf_counter() - started) * 1000)
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-25:])
         raise FFmpegError(f"ffmpeg exited {proc.returncode}\n  {' '.join(cmd[:6])} ...\n{tail}")
+
+    if log is not None:
+        extra = dict(meta or {})
+        for reserved in ("stage", "unit", "provider", "model", "status", "latency_ms", "kind", "label"):
+            extra.pop(reserved, None)
+        last = str(args[-1]) if args else ""
+        outputs = [last] if last and not last.startswith("-") else []
+        log.write(
+            stage=stage,
+            unit=unit or label or "ffmpeg",
+            provider="ffmpeg",
+            model="ffmpeg",
+            status="ok",
+            latency_ms=LAST_ELAPSED_MS,
+            outputs=outputs,
+            kind="local",
+            label=label or unit or "ffmpeg",
+            **extra,
+        )
     return proc.stderr
 
 
@@ -95,6 +138,11 @@ def kenburns(
     direction: str = "in",
     mode: str = "draft",
     fade_in: float = 0.0,
+    *,
+    log=None,
+    stage: str = "ffmpeg",
+    unit: str | None = None,
+    meta: dict | None = None,
 ) -> Path:
     """A still image turned into a moving shot. The reliable fallback."""
     w, h = size
@@ -136,7 +184,12 @@ def kenburns(
             "-loop", "1", "-t", f"{duration_s:.3f}", "-i", str(image),
             "-vf", vf, "-frames:v", frames, "-r", fps,
             *_encode_args(mode), str(out),
-        ]
+        ],
+        label=f"kenburns:{unit or image.stem}",
+        log=log,
+        stage=stage,
+        unit=unit,
+        meta=meta,
     )
     return out
 
@@ -149,6 +202,11 @@ def fit_clip(
     fps: int,
     mode: str = "draft",
     trim_start: float = 0.0,
+    *,
+    log=None,
+    stage: str = "ffmpeg",
+    unit: str | None = None,
+    meta: dict | None = None,
 ) -> Path:
     """Trim, resize and pad a generated clip so it exactly fills its slot."""
     w, h = size
@@ -164,11 +222,13 @@ def fit_clip(
     if pad > 0.01:
         vf += f",tpad=stop_mode=clone:stop_duration={pad:.3f}"
     out.parent.mkdir(parents=True, exist_ok=True)
-    run(["-i", str(src), "-an", "-vf", vf, "-frames:v", frames, "-r", fps, *_encode_args(mode), str(out)])
+    run(["-i", str(src), "-an", "-vf", vf, "-frames:v", frames, "-r", fps, *_encode_args(mode), str(out)],
+        label=f"fit:{unit or src.stem}", log=log, stage=stage, unit=unit, meta=meta)
     return out
 
 
-def concat(segments: list[Path], out: Path, mode: str = "draft") -> Path:
+def concat(segments: list[Path], out: Path, mode: str = "draft", *,
+           log=None, stage: str = "ffmpeg", unit: str | None = None, meta: dict | None = None) -> Path:
     """Join identical-format segments. Re-encodes once so the result is safe to subtitle."""
     if not segments:
         raise ValueError("no segments to concatenate")
@@ -178,7 +238,8 @@ def concat(segments: list[Path], out: Path, mode: str = "draft") -> Path:
     listing.write_text(
         "".join(f"file '{Path(s).resolve().as_posix()}'\n" for s in segments), encoding="utf-8"
     )
-    run(["-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(out)])
+    run(["-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(out)],
+        label=f"concat:{unit or out.stem}", log=log, stage=stage, unit=unit, meta=meta)
     return out
 
 

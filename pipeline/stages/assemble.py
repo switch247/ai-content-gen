@@ -136,11 +136,12 @@ def run(cfg, sb: dict, log, aspects: list[str]) -> dict:
         )
         card_seg = cfg.paths.media_dir("build", ad) / "endcard.mp4"
         proc.kenburns(card, card_seg, (width, height), float(film["end_card"]["duration_s"]), fps,
-                      zoom=1.0, direction="in", mode=mode, fade_in=0.5)
+                      zoom=1.0, direction="in", mode=mode, fade_in=0.5,
+                      log=log, stage=STAGE, unit=f"endcard:{ad}")
         segments.append(card_seg)
 
         silent = cfg.paths.media_dir("build", ad) / "silent.mp4"
-        proc.concat(segments, silent, mode=mode)
+        proc.concat(segments, silent, mode=mode, log=log, stage=STAGE, unit=f"concat:{ad}")
 
         ass = subtitles.write_ass(
             cues, cfg.paths.stage_dir(STAGE) / f"{slug}-{ad}.ass", (width, height), font, max_chars
@@ -174,7 +175,8 @@ def run(cfg, sb: dict, log, aspects: list[str]) -> dict:
         }
         log.write(
             stage=STAGE, unit=f"film:{ad}", provider="ffmpeg", model="libx264+aac",
-            status="ok", latency_ms=0, outputs=[str(out)], kind="local",
+            status="ok", latency_ms=proc.LAST_ELAPSED_MS, outputs=[str(out)], kind="local",
+            label=f"film:{ad}",
             duration_s=results[aspect]["duration_s"], size=results[aspect]["size"],
         )
 

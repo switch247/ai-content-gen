@@ -70,22 +70,17 @@ def run(cfg, sb: dict, log, aspects: list[str], only: set[str] | None = None, fo
                 if source == "wan-clip":
                     say(f"  shots: {shot['id']} {aspect} <- Wan clip")
                     fit_clip(clip, out, (width, height), float(shot["duration_s"]), fps,
-                             mode=mode, trim_start=TRIM_START_S)
+                             mode=mode, trim_start=TRIM_START_S,
+                             log=log, stage=STAGE, unit=unit, meta={"source": source})
                 else:
                     say(f"  shots: {shot['id']} {aspect} <- Ken Burns")
                     fallback = shot.get("fallback") or {}
                     kenburns(keyframe, out, (width, height), float(shot["duration_s"]), fps,
                              zoom=float(fallback.get("zoom", 1.06)),
-                             direction=str(fallback.get("direction", "in")), mode=mode)
+                             direction=str(fallback.get("direction", "in")), mode=mode,
+                             log=log, stage=STAGE, unit=unit, meta={"source": source})
                 cache.store(unit, key, {"clip.mp4": out.read_bytes()},
                             {"source": source, "duration_s": shot["duration_s"]})
-                log.write(
-                    stage=STAGE, unit=unit,
-                    provider="kaggle" if source == "wan-clip" else "ffmpeg",
-                    model=video_model if source == "wan-clip" else "kenburns",
-                    status="ok", latency_ms=0, outputs=[str(out)], kind="local",
-                    source=source,
-                )
 
             index["units"][unit] = {
                 "path": str(out.relative_to(cfg.paths.root)),

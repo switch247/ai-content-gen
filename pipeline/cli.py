@@ -5,7 +5,11 @@
   python run.py validate   schema + timing + warnings
   python run.py film       keyframes -> shots -> music -> narration -> assemble
   python run.py shot s03   regenerate one shot and rebuild the film
-  python run.py stage shots    run one stage only
+  python run.py radio      black-screen radio cut for the first user test
+  python run.py radio --print-script    text, slots, estimates; no network
+  python run.py check-script            back-translation + slot fit for the Amharic
+  python run.py stage shots             run one stage only
+  python run.py ingest <report.json>    fold Kaggle GPU minutes into runs.jsonl
   python run.py summary    measured latency and cost from runs.jsonl
 """
 
@@ -18,10 +22,10 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, contract, proc, runlog
+from . import config, contract, proc, runlog, scriptcheck
 from .cache import Cache
 from .providers import cloudflare, gemini
-from .stages import assemble, keyframes, music, narration, script, shots
+from .stages import assemble, keyframes, music, narration, radio, script, shots
 
 STAGE_ORDER = ["keyframes", "shots", "music", "narration", "assemble"]
 
@@ -89,6 +93,15 @@ def cmd_doctor(cfg, args) -> int:
     print(f".env          {'present' if env_path.exists() else 'MISSING (copy .env.example)'}")
     for name in ("GEMINI_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "KAGGLE_API_TOKEN"):
         print(f"{name:<22}{config.mask(config.env(name))}")
+
+    try:
+        from .providers import edge
+
+        tts_default = config.env("TTS_PROVIDER") or "edge"
+        print(f"edge-tts      {'installed' if edge.available() else 'NOT installed (pip install edge-tts)'}")
+        print(f"tts default   {tts_default}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"edge-tts      {exc}")
 
     account_id = config.env("CLOUDFLARE_ACCOUNT_ID")
     token = config.env("CLOUDFLARE_API_TOKEN")
@@ -209,7 +222,7 @@ def cmd_film(cfg, args) -> int:
     keyframes.run(cfg, sb, log, aspects, only=only, force=args.force)
     shots.run(cfg, sb, log, aspects, only=only, force=args.force)
     music.run(cfg, sb, log)
-    narration.run(cfg, sb, log, only=only, force=args.force)
+    narration.run(cfg, sb, log, only=only, force=args.force, provider=getattr(args, "tts", None))
     results = assemble.run(cfg, sb, log, aspects)
 
     _banner("output")
@@ -233,7 +246,7 @@ def cmd_stage(cfg, args) -> int:
     elif name == "music":
         music.run(cfg, sb, log)
     elif name == "narration":
-        narration.run(cfg, sb, log, only=only, force=args.force)
+        narration.run(cfg, sb, log, only=only, force=args.force, provider=getattr(args, "tts", None))
     elif name == "assemble":
         assemble.run(cfg, sb, log, aspects)
     elif name == "script":
@@ -256,7 +269,7 @@ def cmd_shot(cfg, args) -> int:
     _banner(f"regenerate {', '.join(sorted(ids))}")
     keyframes.run(cfg, sb, log, aspects, only=ids, force=args.force)
     shots.run(cfg, sb, log, aspects, only=ids, force=args.force)
-    narration.run(cfg, sb, log, only=ids, force=args.force)
+    narration.run(cfg, sb, log, only=ids, force=args.force, provider=getattr(args, "tts", None))
     results = assemble.run(cfg, sb, log, aspects)
     for aspect, info in results.items():
         print(f"{aspect:<6} {info['duration_s']:>6.1f}s  {info['path']}")
@@ -265,6 +278,74 @@ def cmd_shot(cfg, args) -> int:
 
 def cmd_summary(cfg, args) -> int:
     print(runlog.summarise(cfg.paths.runs))
+    return 0
+
+
+def cmd_radio(cfg, args) -> int:
+    sb = contract.load(validate=True)
+    if args.print_script:
+        return radio.print_script(cfg, sb)
+
+    log = runlog.RunLog(cfg.paths.runs)
+    only = _only(args)
+    _banner(f"radio cut: {sb['film']['title']}")
+    narration.run(cfg, sb, log, only=only, force=args.force, provider=args.tts)
+    result = radio.run(
+        cfg, sb, log,
+        music=args.music,
+        music_file=args.music_file,
+        subtitles_on=not args.no_subtitles,
+        only=only,
+        share=args.share,
+    )
+    _banner("radio output")
+    print(f"{result['duration_s']:>6.1f}s  {result['size'][0]}x{result['size'][1]}  {result['path']}")
+    if result.get("share"):
+        print(f"share   {result['share']}")
+    if result.get("subtitles"):
+        print(f"subs    {result['subtitles']}")
+    overflows = [u for u in result["units"] if u.get("overflow_s")]
+    for unit in overflows:
+        print(f"warning: {unit['id']} narration runs {unit['overflow_s']}s past its slot")
+    print("\nplay it once without interruption, then use the questions in DESIGN.md test 1.")
+    return 0
+
+
+def cmd_check_script(cfg, args) -> int:
+    sb = contract.load(validate=True)
+    log = runlog.RunLog(cfg.paths.runs)
+    return scriptcheck.run(cfg, sb, log, use_llm=not args.no_llm, force=args.force)
+
+
+def cmd_ingest(cfg, args) -> int:
+    path = Path(args.report)
+    if not path.is_absolute():
+        path = cfg.paths.root / path
+    if not path.exists():
+        raise SystemExit(f"ingest: report not found: {path}")
+    report = json.loads(path.read_text(encoding="utf-8"))
+    tool = str(report.get("tool") or report.get("stage") or "")
+    stage = {"wan22": "shots", "acestep": "music"}.get(tool, report.get("stage") or "kaggle")
+    jobs = report.get("jobs") or []
+    log = runlog.RunLog(cfg.paths.runs)
+    rows = 0
+    for job in jobs:
+        unit = job.get("shot") or job.get("id") or job.get("unit") or "job"
+        status = job.get("status") or "ok"
+        if status in ("ok", "exists", "dry-run", "chosen"):
+            status = "ok"
+        outputs = job.get("outputs") or ([job["output"]] if job.get("output") else [])
+        log.write(
+            stage=stage, unit=unit, provider="kaggle",
+            model=report.get("model") or job.get("model"),
+            status=status, attempt=int(job.get("attempts") or 1),
+            latency_ms=int(float(job.get("seconds") or 0) * 1000),
+            gpu_minutes=float(job.get("gpu_minutes") or 0),
+            outputs=outputs, kind="gpu", note=job.get("error"),
+        )
+        rows += 1
+    print(f"ingested {rows} row(s) from {path.name} into {cfg.paths.runs.name} (stage {stage})")
+    print("now re-run: python run.py stage " + ("shots" if stage == "shots" else "music"))
     return 0
 
 
@@ -286,6 +367,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--strict", action="store_true", help="fail instead of falling back")
     common.add_argument("--force", action="store_true", help="ignore the cache")
     common.add_argument("--only", help="comma separated shot ids")
+    common.add_argument("--tts", choices=["edge", "gemini"], help="narration provider (default edge)")
 
     parser = argparse.ArgumentParser(prog="run.py", description="Heritage short pipeline")
     parser.add_argument("--final", action="store_true")
@@ -296,6 +378,20 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("validate", parents=[common])
     sub.add_parser("smoke", parents=[common])
     sub.add_parser("summary", parents=[common])
+
+    p_check = sub.add_parser("check-script", parents=[common])
+    p_check.add_argument("--no-llm", action="store_true", help="timing only, no back-translation")
+
+    p_radio = sub.add_parser("radio", parents=[common])
+    p_radio.add_argument("--music", choices=["none", "pad", "file"], default="pad",
+                         help="bed under the voice (default pad, or a real score if one exists)")
+    p_radio.add_argument("--music-file", help="path used with --music file")
+    p_radio.add_argument("--no-subtitles", action="store_true", help="pure listening test")
+    p_radio.add_argument("--print-script", action="store_true", help="print text, slots and estimates; no network")
+    p_radio.add_argument("--share", action="store_true", help="also write an .m4a to forward to testers")
+
+    p_ingest = sub.add_parser("ingest", parents=[common])
+    p_ingest.add_argument("report", help="kaggle report JSON, e.g. outputs/state/kaggle/video_report.json")
 
     p_film = sub.add_parser("film", parents=[common])
     p_film.add_argument("--aspects", nargs="+", help="subset of the declared aspects")
@@ -329,6 +425,9 @@ def main(argv: list[str] | None = None) -> int:
         "shot": cmd_shot,
         "summary": cmd_summary,
         "clean": cmd_clean,
+        "radio": cmd_radio,
+        "check-script": cmd_check_script,
+        "ingest": cmd_ingest,
     }
     try:
         return handlers[args.cmd](cfg, args)

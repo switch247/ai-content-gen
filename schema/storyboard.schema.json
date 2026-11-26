@@ -71,6 +71,7 @@
         "style_block": { "type": "string", "minLength": 20, "maxLength": 600 },
         "negative_prompt": { "type": "string" },
         "voice": { "type": "string" },
+        "voice_edge": { "type": "string", "description": "edge-tts voice id used for drafts and tests, e.g. am-ET-MekdesNeural." },
         "voice_style": { "type": "string" },
         "end_card": {
           "type": "object",

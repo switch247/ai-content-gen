@@ -12,6 +12,15 @@
       "voice": "Kore",
       "env_override": "GEMINI_TTS_MODEL"
     },
+    "tts_edge": {
+      "provider": "edge",
+      "id": "am-ET-MekdesNeural",
+      "voice": "am-ET-MekdesNeural",
+      "rate": "-8%",
+      "pitch": "-2Hz",
+      "volume": "+0%",
+      "env_override": "EDGE_TTS_VOICE"
+    },
     "image": {
       "provider": "cloudflare",
       "id": "@cf/black-forest-labs/flux-2-klein-4b",
@@ -39,8 +48,8 @@
     },
     "primary_aspect": "9:16",
     "keyframe_size": {
-      "9:16": { "draft": [576, 1024], "final": [768, 1344] },
-      "16:9": { "draft": [1024, 576], "final": [1344, 768] }
+      "9:16": { "draft": [768, 1344], "final": [768, 1344] },
+      "16:9": { "draft": [1344, 768], "final": [1344, 768] }
     },
     "subtitle_font": {
       "win32": "Arial",
@@ -50,6 +59,7 @@
     "subtitle_max_chars": 38,
     "music_gain_db": -20,
     "tts_spacing_s": 7,
+    "edge_spacing_s": 1,
     "loudness_lufs": -14,
     "true_peak_db": -1,
     "narration_lead_ms": 150
