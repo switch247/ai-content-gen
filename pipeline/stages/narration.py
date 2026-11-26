@@ -69,7 +69,9 @@ def run(
     fallback_provider = cfg.raw.get("models", {}).get("tts_fallback", "edge")
     spec, voice_default = provider_spec(cfg, provider, film)
     fallback_spec, _ = provider_spec(cfg, fallback_provider, film)
-    style_default = film.get("voice_style")
+    # voice_style is a voice description for TTS engine docs, not text to speak
+    # Only use shot-level style if explicitly provided in shot.narration.style
+    style_default = None
 
     key = ""
     if provider == "gemini":

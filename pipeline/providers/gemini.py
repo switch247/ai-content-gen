@@ -115,7 +115,12 @@ def synthesize(
     timeout: int = 180,
 ) -> tuple[bytes, dict]:
     """One narration line -> one WAV file."""
-    spoken = f"Say {style}: {text}" if style else text
+    # Only prepend style if it's a short instruction (not a long voice description)
+    # Long descriptions (>100 chars) are voice docs, not speaking instructions
+    if style and len(style) < 100:
+        spoken = f"Say {style}: {text}"
+    else:
+        spoken = text
     body = {
         "contents": [{"role": "user", "parts": [{"text": spoken}]}],
         "generationConfig": {
