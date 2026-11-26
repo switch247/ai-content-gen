@@ -27,7 +27,7 @@ from .cache import Cache
 from .providers import cloudflare, gemini
 from .stages import adjust_timing, assemble, keyframes, music, narration, radio, script, shots
 
-STAGE_ORDER = ["keyframes", "shots", "music", "narration", "adjust-timing", "assemble"]
+STAGE_ORDER = ["keyframes", "music", "narration", "adjust-timing", "shots", "assemble"]
 
 
 def _banner(title: str) -> None:
@@ -220,11 +220,11 @@ def cmd_film(cfg, args) -> int:
         print(f"warning: {len(placeholders)} placeholder fields remain - the output is a draft")
 
     keyframes.run(cfg, sb, log, aspects, only=only, force=args.force)
-    shots.run(cfg, sb, log, aspects, only=only, force=args.force)
     music.run(cfg, sb, log)
     narration.run(cfg, sb, log, only=only, force=args.force, provider=getattr(args, "tts", None))
     # Adjust timing based on actual narration durations
     sb = adjust_timing.run(cfg, sb, log)
+    shots.run(cfg, sb, log, aspects, only=only, force=args.force)
     results = assemble.run(cfg, sb, log, aspects)
 
     _banner("output")

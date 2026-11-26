@@ -125,7 +125,7 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^s[0-9]{2}$" },
-        "duration_s": { "type": "number", "minimum": 2, "maximum": 15 },
+        "duration_s": { "type": "number", "minimum": 1.5, "maximum": 15 },
         "scene": { "type": "string" },
         "size": {
           "enum": ["extreme_wide", "wide", "medium", "medium_close", "close", "extreme_close", "insert", "cutaway"]

@@ -46,7 +46,7 @@ def run(cfg, sb: dict, log) -> dict:
             continue
 
         current_slot = span.duration_s
-        suggested = max(current_slot, narration_dur + BUFFER_S)
+        suggested = round(max(narration_dur + BUFFER_S, 2.0), 1)  # enforce schema min 2s
         overflow = narration_dur - current_slot
 
         if suggested != current_slot:
@@ -58,10 +58,6 @@ def run(cfg, sb: dict, log) -> dict:
                 "overflow": round(overflow, 1),
             })
 
-    if not adjustments:
-        say(f"  {STAGE}: all shots fit narration, no adjustments needed")
-        return sb
-
     # Apply adjustments to storyboard
     for adj in adjustments:
         for shot in sb["shots"]:
@@ -69,10 +65,23 @@ def run(cfg, sb: dict, log) -> dict:
                 shot["duration_s"] = adj["suggested_slot"]
                 break
 
-    # Write adjusted storyboard for review
-    adjusted_path = cfg.paths.root / "storyboard.adjusted.json"
-    write_json(adjusted_path, sb)
-    say(f"  {STAGE}: wrote adjusted storyboard to {adjusted_path.relative_to(cfg.paths.root)}")
+    # Also update music cue duration to match adjusted picture duration
+    picture_duration = sum(shot["duration_s"] for shot in sb["shots"])
+    for cue in sb["music"]["cues"]:
+        if cue["duration_s"] > picture_duration:
+            old_dur = cue["duration_s"]
+            cue["duration_s"] = round(picture_duration, 1)
+            cue["end_s"] = round(picture_duration, 1)
+            say(f"  {STAGE}: updated music cue '{cue['id']}' duration {old_dur}s -> {cue['duration_s']}s")
+
+    # Update original storyboard.json with adjusted durations (including music)
+    original_path = cfg.paths.root / "storyboard.json"
+    write_json(original_path, sb)
+    say(f"  {STAGE}: updated storyboard.json with adjusted durations")
+
+    if not adjustments:
+        say(f"  {STAGE}: all shots fit narration, no adjustments needed")
+        return sb
 
     # Log adjustments
     for adj in adjustments:
