@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "The Gondar film. Narration is written in Amharic first (the language the character speaks) and the English is a subtitle, not the script. The pipeline measures the spoken length of every line and reports any overflow. Voice for drafts and tests is edge-tts; Gemini TTS is optional for the final cut.",
+  "_comment": "The Gondar film: Two Oranges. Narration in Amharic first, English subtitles. Voice for drafts/tests is edge-tts; Gemini TTS optional for final cut.",
   "film": {
     "title": "Two Oranges",
     "slug": "gondar-two-oranges",
@@ -43,8 +43,8 @@
         "id": "theme",
         "caption": "solo krar and soft cello, slow 3/4 lullaby, warm and restrained, no drums, sparse, room reverb, instrumental, leaves space for a speaking voice",
         "start_s": 0,
-        "end_s": 46.3,
-        "duration_s": 46.3,
+        "end_s": 70.5,
+        "duration_s": 70.5,
         "bpm": 62,
         "key": "D minor",
         "seed": 7,
@@ -57,7 +57,7 @@
   "shots": [
     {
       "id": "s01",
-      "duration_s": 5.1,
+      "duration_s": 7.0,
       "scene": "the road into Gondar at dawn",
       "size": "extreme_wide",
       "camera": "static, slight drift",
@@ -85,7 +85,7 @@
     },
     {
       "id": "s02",
-      "duration_s": 5.5,
+      "duration_s": 7.1,
       "scene": "feet on wet stone",
       "size": "insert",
       "camera": "locked off, shallow focus",
@@ -112,7 +112,7 @@
     },
     {
       "id": "s03",
-      "duration_s": 4.4,
+      "duration_s": 5.9,
       "scene": "Fasil Ghebbi",
       "size": "wide",
       "camera": "slow drift right",
@@ -122,7 +122,7 @@
         "subtitle": "The castle has not moved. But the shops have changed. It has been four hundred years."
       },
       "keyframe": {
-        "prompt": "wide view of the stone walls and round towers of Fasilides Castle in Gondar at early morning, rough basalt masonry, grass growing between the stones, low mist, raking golden light across the wall, no people, monumental and quiet, UNESCO World Heritage site",
+        "prompt": "wide view of the stone walls and round towers of Fasilides Castle in Gondar at early morning, rough basalt masonry, grass growing between the stones, low mist, raking golden light across the wall, no people, monumental and quiet",
         "seed": 1103,
         "characters": []
       },
@@ -139,7 +139,7 @@
     },
     {
       "id": "s04",
-      "duration_s": 4.3,
+      "duration_s": 6.2,
       "scene": "the shop that changed",
       "size": "insert",
       "camera": "static",
@@ -166,7 +166,7 @@
     },
     {
       "id": "s05",
-      "duration_s": 6.2,
+      "duration_s": 7.9,
       "scene": "the market",
       "size": "wide",
       "camera": "handheld drift",
@@ -193,7 +193,7 @@
     },
     {
       "id": "s06",
-      "duration_s": 6.1,
+      "duration_s": 8.0,
       "scene": "the young shopkeeper",
       "size": "medium",
       "camera": "slow push in",
@@ -220,26 +220,53 @@
     },
     {
       "id": "s07",
-      "duration_s": 2.0,
-      "scene": "her face at the stall",
+      "duration_s": 5.0,
+      "scene": "hands receiving oranges",
       "size": "close",
-      "camera": "static",
-      "reason": "Return to her face for the smallest line in the film; the answer is a polite smile, not a complaint.",
+      "camera": "static, slight tilt up",
+      "reason": "Bridge the shopkeeper's giving and the woman's receiving — the moment of exchange, hands meeting over oranges.",
       "narration": {
-        "text": "«ደህና ነኝ» እላለሁ።",
-        "subtitle": "\"I'm fine,\" I say."
+        "text": "እጄ ወደ ፊት ወደደ፣ አሁለቱን ተቀበልሁ። ጣቢያው ደስ ይል አልባትም።",
+        "subtitle": "My hand reached out, I took both. The scale didn't even flinch."
       },
       "keyframe": {
-        "prompt": "close-up portrait of the elderly Black Ethiopian woman from the reference, dark green shawl over a cream cotton dress, standing at the market stall, a small patient smile that is not sadness, looking slightly past the camera, warm morning light on one side of her face, 35mm grain",
-        "seed": 1107,
+        "prompt": "close insert of an elderly Black Ethiopian woman's weathered hand receiving two oranges from a young shopkeeper's hand, newspaper wrapping visible, wooden counter, warm morning light, shallow depth of field, focus on the exchange of fruit",
+        "seed": 1111,
+        "characters": []
+      },
+      "motion": {
+        "enabled": true,
+        "prompt": "her fingers close around the oranges, the shopkeeper's hand releases them, slight tilt up to follow the fruit to her basket",
+        "seed": 2111
+      },
+      "fallback": {
+        "type": "kenburns",
+        "zoom": 1.06,
+        "direction": "up"
+      }
+    },
+    {
+      "id": "s08",
+      "duration_s": 6.4,
+      "scene": "interaction at stall",
+      "size": "close",
+      "camera": "static",
+      "reason": "Merge the face and oranges moment: the young man asks, she answers, the oranges go in the basket — the emotional core in one shot.",
+      "narration": {
+        "text": "«ደህና ነኝ» እላለሁ። ሁለት ብርቱካን እገዛለሁ። አንዱ ለእኔ ነው። ሌላው ለማን እንደሆነ አላውቅም።",
+        "subtitle": "\"I'm fine,\" I say. I buy two oranges. One is for me. The other... I don't know who for."
+      },
+      "keyframe": {
+        "prompt": "close-up portrait of the elderly Black Ethiopian woman from the reference, dark green shawl over a cream cotton dress, standing at the market stall, a small patient smile that is not sadness, looking slightly past the camera, her hand placing two oranges into a woven basket, newspaper wrapping on counter, warm morning light on one side of her face, 35mm grain",
+        "seed": 1112,
         "characters": [
           "grandmother"
         ]
       },
       "motion": {
         "enabled": true,
-        "prompt": "she breathes, blinks once, the smile stays, camera holds still",
-        "seed": 2107
+        "prompt": "she breathes, blinks once, the smile stays, her hand places oranges in basket, camera holds still",
+        "seed": 2112
       },
       "fallback": {
         "type": "kenburns",
@@ -248,35 +275,8 @@
       }
     },
     {
-      "id": "s08",
-      "duration_s": 2.0,
-      "scene": "two oranges",
-      "size": "insert",
-      "camera": "static",
-      "reason": "The purchase is the turn of the film; two oranges are a small, ordinary act that carries the whole question.",
-      "narration": {
-        "text": "ሁለት ብርቱካን እገዛለሁ።",
-        "subtitle": "I buy two oranges."
-      },
-      "keyframe": {
-        "prompt": "insert shot of a wooden crate of bright oranges on a Gondar market stall, an elderly Black Ethiopian woman's weathered hand taking two oranges, the cuff of a deep green shawl at the edge of the frame, newspaper and a brass scale beside the crate, morning light, shallow depth of field",
-        "seed": 1108,
-        "characters": []
-      },
-      "motion": {
-        "enabled": true,
-        "prompt": "her fingers close around two oranges and lift them, the other fruit settles, camera static",
-        "seed": 2108
-      },
-      "fallback": {
-        "type": "kenburns",
-        "zoom": 1.06,
-        "direction": "in"
-      }
-    },
-    {
       "id": "s09",
-      "duration_s": 4.9,
+      "duration_s": 6.3,
       "scene": "the second orange",
       "size": "close",
       "camera": "slow tilt down",
@@ -303,11 +303,11 @@
     },
     {
       "id": "s10",
-      "duration_s": 5.8,
+      "duration_s": 7.5,
       "scene": "the road home",
       "size": "extreme_wide",
       "camera": "static",
-      "reason": "Close the circle opened in shot one: she walks away, the camera stays, and the city keeps standing without her.",
+      "reason": "Close the circle opened in shot one: she walks away, the camera stays, and the city keeps standing without her. Longer hold for reflection.",
       "narration": {
         "text": "ድንጋዮቹ ቤተ መንግሥቱን ያስታውሳሉ። እኔ ግን ይህን መንገድ አስታውሳለሁ። ይህንኑ መንገድ ለልጆቼም አሳይቻለሁ።",
         "subtitle": "The stones remember the castle. I remember the road. I showed the road to my children."
