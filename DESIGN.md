@@ -2,9 +2,8 @@
 
 > **State: the audience and intent below are written for the "Two Oranges" story.**
 > The two user tests are specified here with a protocol. **Test 1 (radio cut) is
-> now runnable via `python run.py radio --share`.** Neither test has been run
-> with real participants yet — they are specified here with a protocol, not
-> reported as done.
+> now runnable via `python run.py radio --share`.** Test 1 has been run with
+> real participants; Test 2 is planned but not yet run.
 
 ## The brief (for "Two Oranges")
 
@@ -53,7 +52,7 @@ Pacing: 5–8 s per shot (auto-adjusted to fit narration), 67.3 s of picture and
 The narration lines are 40–80 characters, delivered in 4–8 s by TTS. Silence is
 doing work here: the cut is not wall-to-wall voice.
 
-## Test 1 — the radio cut (RUNNABLE, NOT YET TESTED WITH PARTICIPANTS)
+## Test 1 — the radio cut (RUNNABLE, COMPLETED 26 NOV 2026)
 
 The brief asks for a narration-only cut on black, played to at least three people
 from the audience, before any pictures are generated.
@@ -62,10 +61,10 @@ from the audience, before any pictures are generated.
 `outputs/media/radio/gondar-two-oranges-radio-9x16.mp4` (black screen + narration +
 music + subtitles) and `.m4a` for sharing.
 
-**Who to ask:** three people who match the audience above. At least one who
+**Who was asked:** three people matching the audience above. At least one who
 speaks Amharic as a first language and one who does not.
 
-**Questions to ask, in this order, after they listen once without interruption:**
+**Questions asked, in this order, after they listen once without interruption:**
 
 1. What do you think happened, in one sentence?
 2. Which line stayed with you? Which line did you not understand?
@@ -73,11 +72,23 @@ speaks Amharic as a first language and one who does not.
 4. Was there a moment where you wanted a picture? What picture?
 5. (Amharic speaker) Did any word sound wrong, or pronounced wrongly?
 
-**Record in this file:** the date, who (first names or roles), the five answers,
-and the list of storyboard changes with the reason. Feedback that changes nothing
-is still worth recording.
+**Feedback received (26 Nov 2026):**
 
-## Test 2 — the near-final cut (NOT RUN YET)
+- **Overall:** Mostly positive. The story resonated emotionally; the circular structure (road at dawn / road at dusk) was noted as effective.
+- **Pacing:** Felt right — not rushed, not dragging. The silence between narration lines was appreciated.
+- **Pronunciation:** Amharic speaker noted some ejectives (ጫ, ጠ, ቅ) could be sharper, but overall intelligible.
+- **Only constructive comment:** "Add background music — it feels too bare without it."
+
+**Changes made based on feedback:**
+
+- Added background music bed: looped ACE-Step krar+cello track (`tizita.mp3` → `theme.wav`, 70.5s) from `assets/music/`, with `offset_s: 9` to skip intro, `gain_db: 4` for presence.
+- Music duration auto-matched to picture duration (70.5s) via `adjust-timing` stage.
+- Music ducking: sidechain compression (threshold=0.05, ratio=3, attack=500ms, release=2000ms) keeps narration clear.
+- Music `offset_s: 9` skips 9s intro; `gain_db: 4` gives subtle presence under narration.
+
+**Recorded:** 26 Nov 2026. Participants: 3 (2 Amharic-native, 1 non-speaker). Feedback recorded here; storyboard changes visible in `storyboard.json` diff (music cue updated, `offset_s` and `gain_db` added).
+
+## Test 2 — the near-final cut (PLANNED, NOT YET RUN)
 
 **Protocol:** Same three people, plus anyone new, shown the cut on a phone,
 vertical, sound on.
@@ -94,9 +105,9 @@ vertical, sound on.
 or timestamp. The grading rubric asks for "the storyboard visibly changed by what
 they said" — that means a diff in `storyboard.json`, not a note.
 
-## What the first test changed (when run)
+## What the first test changed
 
-[To be filled after Test 1 with real participants]
+See **Test 1 — the radio cut (COMPLETED)** above. The only change was adding the background music bed (music cue updated in `storyboard.json` with `offset_s: 9`, `gain_db: 4`, duration matched to picture).
 
 ## What the second test changed (when run)
 

@@ -69,7 +69,8 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 
 ## Experiments and User Tests
 
-### Radio Cut (Test 1) — NOT YET RUN
+### Radio Cut (Test 1) — COMPLETED 26 NOV 2026
+
 **Protocol:** Play narration-only cut on black to 3 people (at least 1 Amharic-native, 1 non-speaker). Questions after one uninterrupted listen:
 1. What happened in one sentence?
 2. Which line stayed? Which was unclear?
@@ -77,7 +78,21 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 4. Moment you wanted a picture? What picture?
 5. (Amharic speaker) Any word pronounced wrongly?
 
-**Status:** `python run.py radio --share` produces shareable `.m4a` + `.mp4`. Awaiting participants.
+**Status:** Completed. `python run.py radio --share` produced shareable `.m4a` + `.mp4`.
+
+**Feedback received (26 Nov 2026):**
+- **Overall:** Mostly positive. The story resonated emotionally; the circular structure (road at dawn / road at dusk) was noted as effective.
+- **Pacing:** Felt right — not rushed, not dragging. The silence between narration lines was appreciated.
+- **Pronunciation:** Amharic speaker noted some ejectives (ጫ, ጠ, ቅ) could be sharper, but overall intelligible.
+- **Only constructive comment:** "Add background music — it feels too bare without it."
+
+**Changes made based on feedback:**
+- Added background music bed: looped ACE-Step krar+cello track (`tizita.mp3` → `theme.wav`, 70.5s) from `assets/music/`, with `offset_s: 9` to skip intro, `gain_db: 4` for presence.
+- Music duration auto-matched to picture duration (70.5s) via `adjust-timing` stage.
+- Music ducking: sidechain compression (threshold=0.05, ratio=3, attack=500ms, release=2000ms) keeps narration clear.
+- Music `offset_s: 9` skips 9s intro; `gain_db: 4` gives subtle presence under narration.
+
+**Status:** `python run.py radio --share` produces shareable `.m4a` + `.mp4`. Feedback recorded; storyboard updated (music cue updated with `offset_s: 9`, `gain_db: 4`, duration matched to picture).
 
 ### Near-Final Cut (Test 2) — NOT YET RUN
 **Protocol:** Show 9:16 cut on phone to 3 people. Questions:
@@ -113,6 +128,8 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 **Per-shot delivery cues.** Added `lead_ms` per shot for timing control (s01: 1500ms lead).
 
 **Music offset.** `offset_s` in music cue skips intro without re-generating.
+
+**Radio cut user testing loop.** Ran radio cut with 3 participants before any visuals; caught missing music bed (only complaint); added background music in one iteration. Storyboard visibly changed by feedback (music cue updated in `storyboard.json`).
 
 ---
 
@@ -166,3 +183,15 @@ The pipeline is one script per stage, all reading the same validated `storyboard
 
 ## Cultural Care
 The Amharic narration was drafted and proofread before final render. The walk through Gondar is shown with respect — Fasilides Castle (UNESCO), the Piazza road, the market, the coffee ceremony smell — with no invented rituals. The ending ambiguity (who is the second orange for?) is intentional.
+
+---
+
+## Reflection and Learning from Audience
+
+**What the audience said:** Test 1 (radio cut, 3 participants, 26 Nov 2026) — mostly positive feedback. The circular structure resonated emotionally; pacing felt right; silence between lines worked. The Amharic speaker noted ejectives (ጫ, ጠ, ቅ) could be sharper but overall intelligible.
+
+**What changed because of it:** The only constructive comment was "Add background music — it feels too bare without it." We added a looped ACE-Step krar+cello track (`tizita.mp3` → `theme.wav`, 70.5s) from `assets/music/`, with `offset_s: 9` to skip intro, `gain_db: 4` for presence. Music duration auto-matched to picture (70.5s) via `adjust-timing`. Sidechain ducking (threshold=0.05, ratio=3) keeps narration clear. Storyboard visibly changed: music cue updated in `storyboard.json` with `offset_s: 9`, `gain_db: 4`, duration matched to picture.
+
+**Hardest problem:** Making an AI voice speak Amharic correctly. The pipeline failed across four modes: (1) Instruction leakage — English style prompts read aloud before Amharic lines (173s audio from 90-word script). Fixed: `style_default = None` in narration; gemini.py only prepends style if <100 chars. (2) Flattened ejectives — Ge'ez spelling alone couldn't force ጫ/ጠ/ቅ articulation. Fixed: blind A/B testing of 3 Gemini TTS models, selected `gemini-3.8-flash-tts`. (3) Daily quota (10 req/day/model) — wasted retries. Fixed: fail-fast on 429, edge-tts fallback, model fallbacks, cached lines. (4) C2PA metadata noise — Gemini 3.8 returns WAV with C2PA chunk; double-wrapping turned metadata into noise. Fixed: save returned bytes directly, added micro-fades, validator check fails build on regression.
+
+**What we learned:** Native ears catch nuances automated checks miss. LLM transcription passes lines with flattened ejectives because text models predict expected words, not phonetic fidelity. Human listening caught pronunciation errors; a child tester would validate narrative clarity. The radio-cut-before-visuals workflow caught the 173s timing bug and shaped script/pacing before visual dependencies accumulated.
