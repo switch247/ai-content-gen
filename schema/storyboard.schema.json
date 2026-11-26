@@ -111,7 +111,7 @@
         "start_s": { "type": "number", "minimum": 0 },
         "end_s": { "type": "number", "minimum": 1 },
         "duration_s": { "type": "number", "minimum": 5, "maximum": 120 },
-        "bpm": { "type": "integer", "minimum": 40, "maximum": 200 },
+        "bpm": { "type": "integer", "minimum": 0, "maximum": 200 },
         "key": { "type": "string" },
         "seed": { "type": "integer", "minimum": 0 },
         "gain_db": { "type": "number" },

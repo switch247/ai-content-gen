@@ -47,6 +47,18 @@
         "seed": 7,
         "gain_db": -20,
         "instrumental": true
+      },
+      {
+        "id": "turn",
+        "caption": "solo krar, sparse, rubato, single voice, no cello — the moment the second orange goes in the basket",
+        "start_s": 48.0,
+        "end_s": 54.0,
+        "duration_s": 6.0,
+        "bpm": 0,
+        "key": "D minor",
+        "seed": 13,
+        "gain_db": -16,
+        "instrumental": true
       }
     ]
   },
