@@ -1,5 +1,7 @@
 # The Heritage Short: Two Oranges
-**Nov 26, 2026** · **Author: Abel Bekele**
+
+**Vertical film (9:16):** https://drive.google.com/file/d/1lwxW2II8Iza5y4PjCM158Ef1Q73hgkGf/view?usp=sharing  
+**Horizontal film (16:9):** https://drive.google.com/file/d/1x0LTmnCo9DzujAHOYyc1KlTybQZH1vgZ/view?usp=sharing
 
 ## Summary
 A 70-second short film generated from a single `storyboard.json`, with Amharic narration, English subtitles, original score, and AI end card — exported in 9:16 and 16:9. One command runs the whole pipeline:
@@ -7,8 +9,6 @@ A 70-second short film generated from a single `storyboard.json`, with Amharic n
 ```bash
 python run.py film
 ```
-
-That's it. No `make`, no Node, no global ffmpeg.
 
 ---
 
